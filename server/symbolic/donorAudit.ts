@@ -27,20 +27,59 @@ export const PUBLIC_DONOR_AUDIT: DonorRepoAuditEntry[] = [
   {
     repo: 'justappgrabbin/Generative-address-system',
     url: 'https://github.com/justappgrabbin/Generative-address-system',
-    commitSha: 'main (Synthia-v0.2.1-RUNNABLE)',
+    commitSha: 'ce1704d5d53d5729b499463f7eeaf5dcd5091550',
     commitDate: '2026-12-08',
     license: 'Unlicensed / Owner-Authored',
     disposition: 'adopted-patterns',
     usableParts: [
-      'authorities/execution-spine/src/canonical-address.mjs (13-field canonical spine & 5-of-29 DMS degree structure)',
-      'authorities/execution-spine/src/fine-index.mjs (exact 6,842,880 Gate×Line×Color×Tone×Base×ArcUnit projection)',
-      'authorities/execution-spine/src/execution-address-resolver.mjs (deterministic computational vs intrinsic boundary)',
-      'authorities/execution-spine/src/predicate-ir.mjs (deterministic BUT contrast-preserving IR)',
+      'authorities/execution-spine/src/pure-synthia/state-space/addressing.js (DMS arc-second codec & KING_WEN_TO_FUXI_DECIMAL)',
+      'authorities/execution-spine/src/pure-synthia/state-space/dimension-canon.js (GGM chains & Space role conflict)',
+      'authorities/execution-spine/src/pure-synthia/state-space/generative-grammar.js (12-slot canon sentence grammar)',
+      'authorities/execution-spine/src/pure-synthia/state-space/mesh-state-space.js (5×64 mesh state space)',
+      'authorities/execution-spine/src/pure-synthia/merged/kingwen.js (64 hexagram names & Fu Xi dual bijection)',
+      'authorities/execution-spine/src/pure-synthia/engine/v2/phase_space_engine.js (Space(Design(Being(Evolution(Movement(state))))))',
+      'authorities/execution-spine/src/pure-synthia/engine/v2/coordinate_engine.js (BigInt multi-radix coordinate engine)',
+      'authorities/execution-spine/src/pure-synthia/engine/canon-registry.js (non-overwriting conflict log)',
+      'authorities/execution-spine/src/pure-synthia/state-space/lexicon.js (16 tool-call parser seeds; seed-only non-authoritative)',
+      'docs/SWARM-STATE-SPACE-INTEGRATION.md (69,120 lazy BigInt boundary & integrity rules)',
     ],
     rejectedParts: [
       'vendor/cynthia-original archive UI shells & Electron/Godot zip payloads (godot-quickjs-master.zip)',
     ],
     memoryRisk: 'Low when selectively adapting pure ESM core without vendor archives (~<4 MB heap).',
+  },
+  {
+    repo: 'justappgrabbin/Resonance-Network',
+    url: 'https://github.com/justappgrabbin/Resonance-Network',
+    commitSha: 'db3cb09e597f0383c731d6300c91886af2b10ba3',
+    commitDate: '2026-12-06',
+    license: 'Owner-Authored',
+    disposition: 'adopted-patterns',
+    usableParts: [
+      'Core/AstroEngine.js (Tropical / Sidereal Lahiri / Draconic longitudes, 12 Whole-Sign houses, orbital anomaly)',
+      'Core/HumanDesignEngine.js (GATE_SEQUENCE 64-wheel mapping, 36 channels, 9 centers, 88° Design solar arc)',
+      'Core/ConsciousnessEngine.js (64-gate resonance waveform, electromagnetic channels, coherence scoring)',
+      'Core/LabEngine.js (Transit window evaluation & empirical observation tracking)',
+    ],
+    rejectedParts: [
+      'Core/ProfileStore.js (expo-file-system mobile wrapper replaced by server Linux store + Firestore sync)',
+    ],
+    memoryRisk: 'Low pure math (<2 MB heap).',
+  },
+  {
+    repo: 'justappgrabbin/SynthAIAutomind',
+    url: 'https://github.com/justappgrabbin/SynthAIAutomind',
+    commitSha: '0902280037150b7647518b0d6044f62241ed2fa9',
+    commitDate: '2026-12-09',
+    license: 'Owner-Authored',
+    disposition: 'structural-reference',
+    usableParts: [
+      'Primary host integration contract pairing AutoMind OS resident shell with nested views',
+    ],
+    rejectedParts: [
+      'Any non-native LLM cloud fallback paths',
+    ],
+    memoryRisk: 'Low reference baseline.',
   },
   {
     repo: 'justappgrabbin/Semantic-state-space',
@@ -53,7 +92,7 @@ export const PUBLIC_DONOR_AUDIT: DonorRepoAuditEntry[] = [
       'src/engine/math5d.ts (5D Penteract 32-vertex/80-edge geometry, spacetimeIntervalSq)',
     ],
     rejectedParts: [
-      'Standalone React UI shell replaced by unified host workspace',
+      'Standalone React UI shell replaced by unified AutoMind host workspace',
     ],
     memoryRisk: 'Low pure math (<1 MB).',
   },
@@ -150,6 +189,13 @@ export const EPISTEMIC_LAWS_LEDGER: EpistemicLawEntry[] = [
     constraintNote: 'Prevents conflating single-wheel definition with cross-wheel electromagnetic channels.',
   },
   {
+    id: 'law-dms-wheel',
+    title: '64-Gate DMS Arc-Second Wheel Identity (64 × 5°37′30″ = 360°)',
+    classification: 'accepted',
+    basis: '20,250″ per gate × 64 = 1,296,000″ = 360° exact closed circle; BigInt lazy addressing preserves >2^53 products.',
+    constraintNote: 'Both 12-house (16,769,286,144,000,000n) and 8-house (11,179,524,096,000,000n) BigInt spaces remain exact.',
+  },
+  {
     id: 'law-noncommutative-bantu',
     title: 'Non-Commutative Bantu Valency Extension Ordering (R∘C ≠ C∘R)',
     classification: 'accepted',
@@ -176,6 +222,27 @@ export const EPISTEMIC_LAWS_LEDGER: EpistemicLawEntry[] = [
     classification: 'candidate',
     basis: 'Satisfies T(a→a)=id, T(b→a) inverse, and T(b→c)∘T(a→b)=T(a→c) across all 125 triples.',
     constraintNote: 'Design/observer relativity candidate hypothesis; requires empirical validation beyond arithmetic.',
+  },
+  {
+    id: 'law-resonance-time-gating',
+    title: 'Resonance-Gated Application Access Separate from Identity Auth',
+    classification: 'candidate',
+    basis: 'Separates login identity (Google/Firebase) from planetary transit gate / field coherence windows for host applications.',
+    constraintNote: 'Time-window gate thresholds remain tunable calibration parameters.',
+  },
+  {
+    id: 'law-5-vs-6-base-dual',
+    title: 'Dual Conservation of 5-Base (69,120) vs 6-Base (Section 13) & 12-House vs 8-House Conventions',
+    classification: 'unresolved',
+    basis: '5-base subdivision divides 93.75″ tone into 18.75″ (69,120n single-layer) while Section 13 specifies 6-base across 30°×60′×60″×100 with 12 or 8 houses depending on chart side.',
+    constraintNote: 'Both conventions are retained explicitly as dual codecs rather than silently overwriting one with the other.',
+  },
+  {
+    id: 'law-space-role-conflict',
+    title: 'Space Dimension Role Conflict (First-Class Perspective vs Emergent Condition)',
+    classification: 'unresolved',
+    basis: 'dimension-canon.js records Model A (Space as 5th first-class perspective) alongside Model B (emergent interplay of 4 fields).',
+    constraintNote: 'Preserved in CanonRegistry without silent auto-selection.',
   },
   {
     id: 'law-bb-bantu-historical',
@@ -216,7 +283,6 @@ export function verifyHostZeroLlmPurity(): {
   for (const file of files) {
     const full = path.join(dir, file);
     const content = fs.readFileSync(full, 'utf8');
-    // Strip our own audit string literals before scanning for actual SDK imports/usage
     const importLines = content
       .split('\n')
       .filter((line) => /^\s*(import|export|const|let|var|await)\b/.test(line) && !line.includes('forbidden'))

@@ -17,8 +17,11 @@ import {
   CloudUpload,
   Compass,
   Link2,
+  LockKeyhole,
   MessageCircle,
   Play,
+  Power,
+  RotateCcw,
   Send,
   SlidersHorizontal,
   Sparkles,
@@ -35,9 +38,12 @@ import {
 import type { ActiveTab } from '../App';
 import type {
   CreatorProfileDoc,
+  HostSettings,
   PrimitiveId,
+  ResidentRecord,
   ResonanceLinkDoc,
   ResonancePostDoc,
+  ResonanceTimeGateStatus,
   RuntimeOverviewSnapshot,
   SolutionStepDoc,
 } from '../types/runtime';
@@ -118,6 +124,7 @@ interface SocialNetworkViewProps {
   driveFiles: DriveFileItem[];
   overview: RuntimeOverviewSnapshot | null;
   evolving: boolean;
+  settings: HostSettings;
   onRunEvolution: () => void;
   onRuntimeMutated: () => void;
   onNavigateTab: (tab: ActiveTab) => void;
@@ -142,6 +149,7 @@ export default function SocialNetworkView({
   driveFiles,
   overview,
   evolving,
+  settings,
   onRunEvolution,
   onRuntimeMutated,
   onNavigateTab,
@@ -196,6 +204,11 @@ export default function SocialNetworkView({
   const [pendingDriveExport, setPendingDriveExport] = useState<UnifiedPost | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  // Resident App RAM state + 13x2 Astronomical Resonance Time-Gate inside AutoMind Host
+  const [appResident, setAppResident] = useState<ResidentRecord | null>(null);
+  const [timeGate, setTimeGate] = useState<ResonanceTimeGateStatus | null>(null);
+  const [residentBusy, setResidentBusy] = useState(false);
+
   useEffect(() => {
     if (profile) {
       setRawWeights(profile.positionVector);
@@ -215,6 +228,53 @@ export default function SocialNetworkView({
     return best;
   }, [myVector]);
   const myPrimaryPrimitive = GOVERNING_PRIMES[myPrimaryIdx];
+
+  const loadHostResonanceStatus = useCallback(async () => {
+    try {
+      const [resRes, gateRes] = await Promise.all([
+        fetch('/api/runtime/residents'),
+        fetch('/api/resonance/time-gate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            authIdentity: profile?.handle ?? userUid ?? 'guest',
+            userGates: [41, 30, 16, 48, 1],
+            targetAppId: 'res-resonance-network',
+            timeGateEnforced: settings.timeGateEnforced,
+          }),
+        }),
+      ]);
+      if (resRes.ok) {
+        const d = (await resRes.json()) as { residents?: ResidentRecord[] };
+        const found = (d.residents ?? []).find((r) => r.id === 'res-resonance-network') ?? null;
+        setAppResident(found);
+      }
+      if (gateRes.ok) {
+        const g = (await gateRes.json()) as { gateStatus?: ResonanceTimeGateStatus };
+        setTimeGate(g.gateStatus ?? null);
+      }
+    } catch {
+      // Ignore
+    }
+  }, [profile?.handle, userUid, settings.timeGateEnforced]);
+
+  const handleToggleResidentMemory = async (action: 'close' | 'reopen') => {
+    setResidentBusy(true);
+    try {
+      const res = await fetch('/api/runtime/residents/lifecycle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ residentId: 'res-resonance-network', action }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setToast(data.message ?? null);
+        await loadHostResonanceStatus();
+      }
+    } finally {
+      setResidentBusy(false);
+    }
+  };
 
   const loadRuntimeSocial = useCallback(async () => {
     try {
@@ -236,7 +296,8 @@ export default function SocialNetworkView({
 
   useEffect(() => {
     void loadRuntimeSocial();
-  }, [loadRuntimeSocial]);
+    void loadHostResonanceStatus();
+  }, [loadRuntimeSocial, loadHostResonanceStatus]);
 
   // Firestore listeners (gated on signed-in user)
   useEffect(() => {
@@ -704,8 +765,63 @@ export default function SocialNetworkView({
 
   return (
     <div className="space-y-5">
+      {/* AutoMind Resident Program Bar + 13x2 Transit Time-Gate */}
+      <div className="bg-[#0F0C16] border border-[#2D2240] rounded-2xl sm:rounded-lg p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="space-y-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-semibold text-[#F3EEF9]">Resonance Network (Resident App Inside AutoMind Host)</span>
+            <span className={`font-mono ${appResident?.inMemoryResident ? 'text-[#34D399]' : 'text-[#7E6C99]'}`}>
+              {appResident?.inMemoryResident
+                ? `In RAM (${Math.round((appResident.activeBufferBytes || 0) / 1024)} KiB)`
+                : 'Unloaded (Checkpointed on Disk)'}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#B8A8CF]">
+            <LockKeyhole className="w-3.5 h-3.5 text-[#C77DFF] shrink-0" />
+            <span className="break-words">
+              13×2 Transit Sun Gate {timeGate?.currentTransitSunGate ?? '—'} · Earth Gate {timeGate?.currentTransitEarthGate ?? '—'} · Coherence{' '}
+              {timeGate ? `${(timeGate.transitCoherence * 100).toFixed(1)}%` : '—'}
+            </span>
+            <span className={timeGate?.accessGrantedByResonance ? 'text-[#34D399]' : 'text-amber-300'}>
+              [{timeGate?.timeGateEnforced ? 'Time-Gate Enforced' : 'Advisory'} · Auth {userUid ? 'Signed In' : 'Guest'}]
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
+          {appResident?.inMemoryResident ? (
+            <button
+              type="button"
+              disabled={residentBusy}
+              onClick={() => void handleToggleResidentMemory('close')}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-medium text-amber-200 bg-[#161221] hover:bg-[#221A33] border border-[#2D2240] rounded-xl sm:rounded-md"
+            >
+              <Power className="w-3.5 h-3.5" />
+              Unload RAM
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={residentBusy}
+              onClick={() => void handleToggleResidentMemory('reopen')}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-medium text-[#F3EEF9] bg-[#7B2CBF] hover:bg-[#9D4EDD] rounded-xl sm:rounded-md"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Reconstruct RAM
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onNavigateTab('host')}
+            className="inline-flex items-center justify-center px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-medium text-[#B8A8CF] hover:text-[#F3EEF9] bg-[#161221] border border-[#2D2240] rounded-xl sm:rounded-md"
+          >
+            Host OS
+          </button>
+        </div>
+      </div>
+
       {toast && (
-        <div className="p-3 text-xs font-mono bg-emerald-950/60 border border-emerald-800/70 text-emerald-300 rounded-md flex items-center justify-between">
+        <div className="p-3 text-xs font-mono bg-emerald-950/60 border border-emerald-800/70 text-[#34D399] rounded-md flex items-center justify-between">
           <span>{toast}</span>
           <button type="button" onClick={() => setToast(null)} className="underline">
             Dismiss
@@ -713,56 +829,56 @@ export default function SocialNetworkView({
         </div>
       )}
 
-      {/* 3-Column Social Network Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT COLUMN: Creator Profile Card & Position Compass */}
-        <aside className="lg:col-span-3 space-y-5 lg:sticky lg:top-24">
-          <div className="bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-4">
+      {/* 3-Column Social Network Grid (Feed First on Mobile, 3-Column on Desktop) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+        {/* LEFT COLUMN (2nd on mobile, 1st on desktop): Creator Profile Card & Position Compass */}
+        <aside className="order-2 lg:order-1 lg:col-span-3 space-y-4 sm:space-y-5 lg:sticky lg:top-24 min-w-0">
+          <div className="bg-[#0F0C16] border border-[#2D2240] rounded-2xl sm:rounded-lg p-4 sm:p-5 space-y-4">
             <div className="flex items-center gap-3.5">
               {user?.photoURL ? (
                 <img
                   src={user.photoURL}
                   alt={profile?.displayName ?? user.displayName ?? 'Creator'}
                   referrerPolicy="no-referrer"
-                  className="w-12 h-12 rounded-full object-cover border border-slate-700 shrink-0"
+                  className="w-12 h-12 rounded-full object-cover border border-[#2D2240] shrink-0"
                 />
               ) : (
-                <div className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center font-semibold text-base shrink-0">
+                <div className="w-12 h-12 rounded-full bg-[#7B2CBF] text-[#F3EEF9] flex items-center justify-center font-semibold text-base shrink-0">
                   {(profile?.displayName ?? user?.displayName ?? 'C').slice(0, 1).toUpperCase()}
                 </div>
               )}
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-slate-100 truncate">
+                <div className="text-sm font-semibold text-[#F3EEF9] truncate">
                   {profile?.displayName ?? user?.displayName ?? 'Guest Creator'}
                 </div>
-                <div className="text-xs font-mono text-slate-400 truncate">
+                <div className="text-xs font-mono text-[#9E8BB8] truncate">
                   @{profile?.handle ?? 'uncalibrated'} · {myPrimaryPrimitive.code}
                 </div>
               </div>
             </div>
 
-            <div className="text-xs text-slate-300 leading-relaxed">
+            <div className="text-xs text-[#B8A8CF] leading-relaxed">
               {profile?.bio ?? 'Calibrate your 8 governing primitives to discover resonant creators and solve problems in front of you.'}
             </div>
 
             {/* Mini 8-Axis Position Radar */}
-            <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-between gap-3 pt-2 border-t border-[#2D2240]">
               <svg viewBox="0 0 128 128" className="w-24 h-24 shrink-0">
-                <circle cx="64" cy="64" r="48" fill="none" stroke="#1E293B" strokeWidth="1" />
-                <circle cx="64" cy="64" r="24" fill="none" stroke="#1E293B" strokeWidth="1" />
+                <circle cx="64" cy="64" r="48" fill="none" stroke="#2D2240" strokeWidth="1" />
+                <circle cx="64" cy="64" r="24" fill="none" stroke="#2D2240" strokeWidth="1" />
                 <polygon
                   points={miniRadarPoly}
-                  fill="rgba(56, 189, 248, 0.22)"
-                  stroke="#38BDF8"
+                  fill="rgba(157, 78, 221, 0.28)"
+                  stroke="#C77DFF"
                   strokeWidth="1.5"
                 />
               </svg>
               <div className="text-xs space-y-1 flex-1 min-w-0">
-                <div className="font-semibold text-slate-100">
+                <div className="font-semibold text-[#F3EEF9]">
                   {myPrimaryPrimitive.positionRole}
                 </div>
-                <div className="text-slate-400 truncate">{myPrimaryPrimitive.name}</div>
-                <div className="font-mono text-slate-300 tabular-nums">
+                <div className="text-[#9E8BB8] truncate">{myPrimaryPrimitive.name}</div>
+                <div className="font-mono text-[#B8A8CF] tabular-nums">
                   {profile?.resonanceScore ?? 0} resonance · {firestoreLinks.length + runtimeConnectedIds.length} links
                 </div>
               </div>
@@ -771,22 +887,22 @@ export default function SocialNetworkView({
             <button
               type="button"
               onClick={() => setEditingPosition((v) => !v)}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-md transition-colors"
+              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-medium text-[#E5DAF5] bg-[#161221] hover:bg-[#221A33] border border-[#2D2240] rounded-xl sm:rounded-md transition-colors"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
               {editingPosition ? 'Close Position Calibrator' : 'Calibrate My Position (8 Primitives)'}
             </button>
 
             {editingPosition && (
-              <form onSubmit={handleSaveMyPosition} className="pt-3 border-t border-slate-800 space-y-3">
-                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+              <form onSubmit={handleSaveMyPosition} className="pt-3 border-t border-[#2D2240] space-y-3">
+                <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
                   {GOVERNING_PRIMES.map((p, idx) => (
-                    <div key={p.code} className="space-y-0.5">
+                    <div key={p.code} className="space-y-1">
                       <div className="flex justify-between text-[11px]">
-                        <span className="font-medium text-slate-200">
+                        <span className="font-medium text-[#E5DAF5]">
                           {p.code} · {p.positionRole}
                         </span>
-                        <span className="font-mono tabular-nums text-slate-400">
+                        <span className="font-mono tabular-nums text-[#9E8BB8]">
                           {myVector[idx].toFixed(2)}
                         </span>
                       </div>
@@ -801,7 +917,7 @@ export default function SocialNetworkView({
                           next[idx] = Number(e.target.value);
                           setRawWeights(next);
                         }}
-                        className="w-full accent-sky-400"
+                        className="w-full h-7 accent-[#C77DFF] cursor-pointer"
                       />
                     </div>
                   ))}
@@ -813,21 +929,21 @@ export default function SocialNetworkView({
                       value={editDisplayName}
                       onChange={(e) => setEditDisplayName(e.target.value)}
                       placeholder="Display Name"
-                      className="w-full px-2.5 py-1.5 text-xs bg-slate-950 text-slate-100 placeholder:text-slate-500 border border-slate-700 rounded"
+                      className="w-full px-3 py-2.5 sm:py-1.5 min-h-[44px] sm:min-h-0 text-base sm:text-xs bg-[#09070F] text-[#F3EEF9] placeholder:text-[#7E6C99] border border-[#2D2240] rounded-xl sm:rounded"
                     />
                     <input
                       type="text"
                       value={editCraft}
                       onChange={(e) => setEditCraft(e.target.value)}
                       placeholder="Primary Craft"
-                      className="w-full px-2.5 py-1.5 text-xs bg-slate-950 text-slate-100 placeholder:text-slate-500 border border-slate-700 rounded"
+                      className="w-full px-3 py-2.5 sm:py-1.5 min-h-[44px] sm:min-h-0 text-base sm:text-xs bg-[#09070F] text-[#F3EEF9] placeholder:text-[#7E6C99] border border-[#2D2240] rounded-xl sm:rounded"
                     />
                   </>
                 )}
                 <button
                   type="submit"
                   disabled={savingPosition}
-                  className="w-full px-3 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 rounded-md"
+                  className="w-full px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-medium text-[#F3EEF9] bg-[#7B2CBF] hover:bg-[#9D4EDD] rounded-xl sm:rounded-md"
                 >
                   {userUid ? (savingPosition ? 'Saving...' : 'Save Position to Profile') : 'Sign in to Save Position'}
                 </button>
@@ -836,12 +952,12 @@ export default function SocialNetworkView({
           </div>
 
           {/* Left Quick Stream Filter */}
-          <div className="bg-slate-900 border border-slate-800 rounded-lg p-3 space-y-1 text-xs font-medium">
+          <div className="bg-[#0F0C16] border border-[#2D2240] rounded-2xl sm:rounded-lg p-3 grid grid-cols-2 lg:grid-cols-1 gap-1.5 lg:gap-1 text-xs font-medium">
             {([
-              { id: 'all', label: 'All Creator Signals' },
-              { id: 'problem', label: 'Open Problems to Solve' },
-              { id: 'creation', label: 'Live Creations & Tools' },
-              { id: 'breakthrough', label: 'Solved Breakthroughs' },
+              { id: 'all', label: 'All Signals' },
+              { id: 'problem', label: 'Open Problems' },
+              { id: 'creation', label: 'Live Creations' },
+              { id: 'breakthrough', label: 'Breakthroughs' },
             ] as const).map((item) => (
               <button
                 key={item.id}
@@ -850,10 +966,10 @@ export default function SocialNetworkView({
                   setFeedFilter(item.id);
                   setCreatorFilterUid(null);
                 }}
-                className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
+                className={`w-full text-center lg:text-left px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl sm:rounded-md transition-colors ${
                   feedFilter === item.id && !creatorFilterUid
-                    ? 'bg-blue-950/70 text-sky-300 font-semibold border border-blue-800/60'
-                    : 'text-slate-300 hover:bg-slate-800/70'
+                    ? 'bg-[#7B2CBF]/25 text-[#E0AAFF] font-semibold border border-[#9D4EDD]/60'
+                    : 'text-[#B8A8CF] hover:bg-[#161221] border border-transparent'
                 }`}
               >
                 {item.label}
@@ -862,19 +978,19 @@ export default function SocialNetworkView({
           </div>
         </aside>
 
-        {/* CENTER COLUMN: Active Creators Strip + Social Post Composer + Feed */}
-        <section className="lg:col-span-6 space-y-5">
+        {/* CENTER COLUMN (1st on mobile, 2nd on desktop): Active Creators Strip + Social Post Composer + Feed */}
+        <section className="order-1 lg:order-2 lg:col-span-6 space-y-4 sm:space-y-5 min-w-0">
           {/* Active Creators Avatar Strip */}
-          <div className="bg-slate-900 border border-slate-800 rounded-lg p-4">
+          <div className="bg-[#0F0C16] border border-[#2D2240] rounded-2xl sm:rounded-lg p-3.5 sm:p-4">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold text-slate-200">
+              <span className="text-xs font-semibold text-[#E5DAF5]">
                 Resonant Creators Active Now
               </span>
               {creatorFilterUid && (
                 <button
                   type="button"
                   onClick={() => setCreatorFilterUid(null)}
-                  className="text-xs text-sky-400 hover:underline"
+                  className="text-xs text-[#C77DFF] hover:underline"
                 >
                   Show all creators
                 </button>
@@ -894,7 +1010,7 @@ export default function SocialNetworkView({
                   >
                     <div
                       className={`p-0.5 rounded-full border-2 transition-colors ${
-                        selected ? 'border-sky-400' : 'border-emerald-500/70 group-hover:border-sky-400'
+                        selected ? 'border-[#C77DFF]' : 'border-emerald-500/70 group-hover:border-[#C77DFF]'
                       }`}
                     >
                       {creator.avatarUrl ? (
@@ -905,15 +1021,15 @@ export default function SocialNetworkView({
                           className="w-12 h-12 rounded-full object-cover"
                         />
                       ) : (
-                        <div className="w-12 h-12 rounded-full bg-slate-800 text-slate-100 flex items-center justify-center font-semibold text-sm">
+                        <div className="w-12 h-12 rounded-full bg-[#161221] text-[#F3EEF9] flex items-center justify-center font-semibold text-sm">
                           {creator.displayName.slice(0, 1).toUpperCase()}
                         </div>
                       )}
                     </div>
-                    <div className="text-[11px] font-medium text-slate-200 max-w-16 truncate">
+                    <div className="text-[11px] font-medium text-[#E5DAF5] max-w-16 truncate">
                       {creator.displayName.split(' ')[0]}
                     </div>
-                    <div className="text-[10px] font-mono text-slate-400 tabular-nums">
+                    <div className="text-[10px] font-mono text-[#9E8BB8] tabular-nums">
                       {creator.primaryPrimitive} · {Math.round(metrics.cosineResonance * 100)}%
                     </div>
                   </button>
@@ -925,35 +1041,35 @@ export default function SocialNetworkView({
           {/* Social Post Composer */}
           <form
             onSubmit={handlePublishPost}
-            className="bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-3.5"
+            className="bg-[#0F0C16] border border-[#2D2240] rounded-2xl sm:rounded-lg p-4 sm:p-5 space-y-3.5"
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-center gap-2.5">
                 {user?.photoURL ? (
                   <img
                     src={user.photoURL}
                     alt="You"
                     referrerPolicy="no-referrer"
-                    className="w-8 h-8 rounded-full object-cover border border-slate-700"
+                    className="w-8 h-8 rounded-full object-cover border border-[#2D2240]"
                   />
                 ) : (
-                  <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold">
+                  <div className="w-8 h-8 rounded-full bg-[#7B2CBF] text-[#F3EEF9] flex items-center justify-center text-xs font-semibold">
                     {(profile?.displayName ?? 'C').slice(0, 1).toUpperCase()}
                   </div>
                 )}
-                <span className="text-xs font-medium text-slate-300">
+                <span className="text-xs font-medium text-[#B8A8CF]">
                   Share a creation, open problem, or breakthrough
                 </span>
               </div>
 
-              <div className="flex items-center gap-1 p-0.5 bg-slate-950 border border-slate-800 rounded-md">
+              <div className="grid grid-cols-3 sm:flex items-center gap-1 p-1 bg-[#09070F] border border-[#2D2240] rounded-xl sm:rounded-md">
                 {(['problem', 'creation', 'breakthrough'] as const).map((k) => (
                   <button
                     key={k}
                     type="button"
                     onClick={() => setPostKind(k)}
-                    className={`px-2.5 py-1 text-xs font-medium rounded capitalize whitespace-nowrap shrink-0 ${
-                      postKind === k ? 'bg-slate-800 text-slate-100' : 'text-slate-400 hover:text-slate-200'
+                    className={`px-2.5 py-2 sm:py-1 min-h-[38px] sm:min-h-0 text-xs font-medium rounded-lg sm:rounded capitalize whitespace-nowrap shrink-0 text-center ${
+                      postKind === k ? 'bg-[#161221] text-[#F3EEF9]' : 'text-[#9E8BB8] hover:text-[#E5DAF5]'
                     }`}
                   >
                     {k}
@@ -967,18 +1083,18 @@ export default function SocialNetworkView({
               value={postTitle}
               onChange={(e) => setPostTitle(e.target.value)}
               placeholder="Headline (e.g. Need a P6 Validator for creator revenue split math)"
-              className="w-full px-3 py-2 text-sm bg-slate-950 text-slate-100 placeholder:text-slate-500 border border-slate-700 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3.5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-base sm:text-sm bg-[#09070F] text-[#F3EEF9] placeholder:text-[#7E6C99] border border-[#2D2240] rounded-xl sm:rounded-md focus:outline-none focus:ring-2 focus:ring-[#9D4EDD]"
             />
             <textarea
               rows={2}
               value={postSummary}
               onChange={(e) => setPostSummary(e.target.value)}
               placeholder="What is in front of you right now? Describe your craft, constraint, or breakthrough..."
-              className="w-full px-3 py-2 text-sm bg-slate-950 text-slate-100 placeholder:text-slate-500 border border-slate-700 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3.5 py-2.5 sm:py-2 text-base sm:text-sm bg-[#09070F] text-[#F3EEF9] placeholder:text-[#7E6C99] border border-[#2D2240] rounded-xl sm:rounded-md focus:outline-none focus:ring-2 focus:ring-[#9D4EDD]"
             />
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="flex items-center gap-3 text-xs text-slate-400">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-3 text-xs text-[#9E8BB8]">
                 <span className="font-mono">
                   Maps to {GOVERNING_PRIMES[composerPrimaryIdx].code} · {GOVERNING_PRIMES[composerPrimaryIdx].positionRole}
                 </span>
@@ -986,7 +1102,7 @@ export default function SocialNetworkView({
                   <select
                     value={attachedDriveId}
                     onChange={(e) => setAttachedDriveId(e.target.value)}
-                    className="px-2 py-1 text-xs bg-slate-950 text-slate-200 border border-slate-700 rounded max-w-44"
+                    className="px-2.5 py-2 sm:py-1 min-h-[44px] sm:min-h-0 text-xs bg-[#09070F] text-[#E5DAF5] border border-[#2D2240] rounded-xl sm:rounded max-w-44"
                   >
                     <option value="">Attach Drive file...</option>
                     {driveFiles.map((f) => (
@@ -1001,7 +1117,7 @@ export default function SocialNetworkView({
               <button
                 type="submit"
                 disabled={publishing}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-50 rounded-md whitespace-nowrap shrink-0"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-medium text-[#F3EEF9] bg-[#7B2CBF] hover:bg-[#9D4EDD] disabled:opacity-50 rounded-xl sm:rounded-md whitespace-nowrap shrink-0"
               >
                 <Send className="w-3.5 h-3.5" />
                 {userUid ? (publishing ? 'Posting...' : 'Post to Feed') : 'Sign in to Post'}
@@ -1028,7 +1144,7 @@ export default function SocialNetworkView({
               return (
                 <article
                   key={post.id}
-                  className="bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-3.5"
+                  className="bg-[#0F0C16] border border-[#2D2240] rounded-2xl sm:rounded-lg p-4 sm:p-5 space-y-3.5"
                 >
                   {/* Author Header */}
                   <div className="flex items-start justify-between gap-3">
@@ -1038,19 +1154,19 @@ export default function SocialNetworkView({
                           src={post.authorAvatarUrl}
                           alt={post.authorName}
                           referrerPolicy="no-referrer"
-                          className="w-10 h-10 rounded-full object-cover border border-slate-700 shrink-0"
+                          className="w-10 h-10 rounded-full object-cover border border-[#2D2240] shrink-0"
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-slate-800 text-slate-100 border border-slate-700 flex items-center justify-center text-sm font-semibold shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-[#161221] text-[#F3EEF9] border border-[#2D2240] flex items-center justify-center text-sm font-semibold shrink-0">
                           {post.authorName.slice(0, 1).toUpperCase()}
                         </div>
                       )}
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5 text-sm">
-                          <span className="font-semibold text-slate-100">{post.authorName}</span>
-                          <span className="text-xs font-mono text-slate-400">@{post.authorHandle}</span>
+                          <span className="font-semibold text-[#F3EEF9]">{post.authorName}</span>
+                          <span className="text-xs font-mono text-[#9E8BB8]">@{post.authorHandle}</span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#9E8BB8]">
                           <span className="font-mono">{post.authorPrimaryPrimitive}</span>
                           <span aria-hidden="true">·</span>
                           <span className="capitalize">{post.kind}</span>
@@ -1059,7 +1175,7 @@ export default function SocialNetworkView({
                             className={
                               post.status === 'solved'
                                 ? 'text-emerald-400 font-medium'
-                                : 'text-sky-400 font-medium'
+                                : 'text-[#C77DFF] font-medium'
                             }
                           >
                             {post.status === 'solved' ? 'Solved' : 'Open'}
@@ -1069,27 +1185,27 @@ export default function SocialNetworkView({
                     </div>
 
                     <div className="text-right font-mono text-xs tabular-nums shrink-0">
-                      <div className="text-sky-400 font-semibold">
+                      <div className="text-[#C77DFF] font-semibold">
                         {Math.round(alignment.cosineResonance * 100)}% resonance
                       </div>
-                      <div className="text-slate-400">Target {post.targetPrimitive}</div>
+                      <div className="text-[#9E8BB8]">Target {post.targetPrimitive}</div>
                     </div>
                   </div>
 
                   {/* Body */}
                   <div className="space-y-1.5">
-                    <h3 className="text-base font-semibold text-slate-100">{post.title}</h3>
-                    <p className="text-sm text-slate-300 leading-relaxed">{post.summary}</p>
+                    <h3 className="text-base font-semibold text-[#F3EEF9]">{post.title}</h3>
+                    <p className="text-sm text-[#B8A8CF] leading-relaxed">{post.summary}</p>
                   </div>
 
                   {/* Embedded Drive or Live Runtime Module Artifact */}
                   {post.driveFileName && (
-                    <div className="p-3 bg-slate-950 border border-slate-800 rounded-md flex items-center justify-between text-xs">
-                      <span className="font-mono text-slate-300">Google Drive: {post.driveFileName}</span>
+                    <div className="p-3 bg-[#09070F] border border-[#2D2240] rounded-md flex items-center justify-between text-xs">
+                      <span className="font-mono text-[#B8A8CF]">Google Drive: {post.driveFileName}</span>
                       <button
                         type="button"
                         onClick={onOpenDriveVault}
-                        className="text-sky-400 font-medium hover:underline"
+                        className="text-[#C77DFF] font-medium hover:underline"
                       >
                         Open in Drive Vault
                       </button>
@@ -1097,22 +1213,22 @@ export default function SocialNetworkView({
                   )}
 
                   {post.mountedEndpoint && (
-                    <div className="p-3 bg-slate-950 border border-slate-800 rounded-md space-y-2">
+                    <div className="p-3 bg-[#09070F] border border-[#2D2240] rounded-xl sm:rounded-md space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span className="font-mono text-slate-300 truncate">
+                        <span className="font-mono text-[#B8A8CF] truncate">
                           Mounted Service: {post.mountedEndpoint}
                         </span>
                         <button
                           type="button"
                           onClick={() => void handleInvokeMountedFromPost(post)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 rounded whitespace-nowrap shrink-0"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1 min-h-[44px] sm:min-h-0 text-xs font-medium text-[#F3EEF9] bg-[#7B2CBF] hover:bg-[#9D4EDD] rounded-xl sm:rounded whitespace-nowrap shrink-0"
                         >
                           <Play className="w-3 h-3" />
                           Run Live
                         </button>
                       </div>
                       {liveOutputs[post.id] && (
-                        <pre className="p-2.5 text-[11px] font-mono bg-slate-900 text-slate-100 border border-slate-800 rounded overflow-x-auto max-h-40">
+                        <pre className="p-2.5 text-[11px] font-mono bg-[#0F0C16] text-[#F3EEF9] border border-[#2D2240] rounded overflow-x-auto max-h-40">
                           {liveOutputs[post.id]}
                         </pre>
                       )}
@@ -1120,14 +1236,14 @@ export default function SocialNetworkView({
                   )}
 
                   {/* Social Action Bar */}
-                  <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
+                  <div className="pt-2 border-t border-[#2D2240] flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       <button
                         type="button"
                         onClick={() => void handleResonatePost(post)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 rounded-md transition-colors whitespace-nowrap shrink-0"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-medium text-[#B8A8CF] hover:bg-[#161221] rounded-xl sm:rounded-md transition-colors whitespace-nowrap shrink-0"
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-sky-400" />
+                        <Sparkles className="w-3.5 h-3.5 text-[#C77DFF]" />
                         <span className="font-mono tabular-nums">{post.resonanceCount}</span>
                         <span>Resonate</span>
                       </button>
@@ -1135,10 +1251,10 @@ export default function SocialNetworkView({
                       <button
                         type="button"
                         onClick={() => setOpenThreadPostId(isThreadOpen ? null : post.id)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                        className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-medium rounded-xl sm:rounded-md transition-colors whitespace-nowrap shrink-0 ${
                           isThreadOpen
-                            ? 'bg-slate-800 text-slate-100 border border-slate-700'
-                            : 'text-slate-300 hover:bg-slate-800'
+                            ? 'bg-[#161221] text-[#F3EEF9] border border-[#2D2240]'
+                            : 'text-[#B8A8CF] hover:bg-[#161221]'
                         }`}
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
@@ -1149,10 +1265,10 @@ export default function SocialNetworkView({
                       <button
                         type="button"
                         onClick={() => setOpenMathPostId(isMathOpen ? null : post.id)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                        className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-medium rounded-xl sm:rounded-md transition-colors whitespace-nowrap shrink-0 ${
                           isMathOpen
-                            ? 'bg-blue-600 text-white'
-                            : 'text-sky-300 bg-sky-950/60 hover:bg-sky-900/70 border border-sky-800/70'
+                            ? 'bg-[#7B2CBF] text-[#F3EEF9]'
+                            : 'text-[#E0AAFF] bg-[#7B2CBF]/25 hover:bg-[#7B2CBF]/40 border border-[#9D4EDD]/50'
                         }`}
                       >
                         <Compass className="w-3.5 h-3.5" />
@@ -1160,12 +1276,12 @@ export default function SocialNetworkView({
                       </button>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {accessToken && (
                         <button
                           type="button"
                           onClick={() => setPendingDriveExport(post)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 rounded-md whitespace-nowrap shrink-0"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-medium text-[#B8A8CF] hover:bg-[#161221] rounded-xl sm:rounded-md whitespace-nowrap shrink-0"
                         >
                           <CloudUpload className="w-3.5 h-3.5" />
                           Save Blueprint
@@ -1182,7 +1298,7 @@ export default function SocialNetworkView({
                                 updatedAt: serverTimestamp(),
                               });
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-emerald-300 bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-800/70 rounded-md whitespace-nowrap shrink-0"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-medium text-emerald-300 bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-800/70 rounded-xl sm:rounded-md whitespace-nowrap shrink-0"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             Mark Solved
@@ -1193,20 +1309,20 @@ export default function SocialNetworkView({
 
                   {/* Inline Recursive Position-Play Math Breakdown */}
                   {isMathOpen && (
-                    <div className="p-4 bg-slate-950 border border-slate-800 rounded-md space-y-3 text-xs">
+                    <div className="p-4 bg-[#09070F] border border-[#2D2240] rounded-md space-y-3 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="font-semibold text-slate-100">
+                        <span className="font-semibold text-[#F3EEF9]">
                           What This Problem Is in Relation to Your Position
                         </span>
                         <span className="font-mono text-emerald-400 font-semibold tabular-nums">
                           {Math.round(analysis.solvabilityScore * 100)}% Solvable
                         </span>
                       </div>
-                      <p className="text-slate-300 leading-relaxed">{analysis.nextImmediateAction}</p>
+                      <p className="text-[#B8A8CF] leading-relaxed">{analysis.nextImmediateAction}</p>
                       <div className="space-y-1.5">
                         {analysis.recursiveTrajectory.slice(0, 3).map((step) => (
-                          <div key={step.step} className="p-2.5 bg-slate-900 border border-slate-800 rounded">
-                            <div className="flex justify-between font-medium text-slate-100">
+                          <div key={step.step} className="p-2.5 bg-[#0F0C16] border border-[#2D2240] rounded">
+                            <div className="flex justify-between font-medium text-[#F3EEF9]">
                               <span>
                                 Step {step.step}: {step.actionTitle}
                               </span>
@@ -1214,7 +1330,7 @@ export default function SocialNetworkView({
                                 ε {step.residualBefore.toFixed(2)} → {step.residualAfter.toFixed(2)}
                               </span>
                             </div>
-                            <div className="font-mono text-[11px] text-slate-400 mt-0.5">
+                            <div className="font-mono text-[11px] text-[#9E8BB8] mt-0.5">
                               {step.formulaUpdate}
                             </div>
                           </div>
@@ -1225,12 +1341,12 @@ export default function SocialNetworkView({
                           type="button"
                           disabled={synthesizingForPost === post.id}
                           onClick={() => void handleSynthesizeHelperForPost(post)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-50 rounded"
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-medium text-[#F3EEF9] bg-[#7B2CBF] hover:bg-[#9D4EDD] disabled:opacity-50 rounded-xl sm:rounded"
                         >
                           <Play className="w-3 h-3" />
                           {synthesizingForPost === post.id
                             ? 'Synthesizing...'
-                            : 'Synthesize & Mount Executable Helper (Zero LLM)'}
+                            : 'Synthesize & Mount Helper (Zero LLM)'}
                         </button>
                       </div>
                     </div>
@@ -1238,21 +1354,21 @@ export default function SocialNetworkView({
 
                   {/* Inline Solution Steps Thread */}
                   {isThreadOpen && (
-                    <div className="pt-3 border-t border-slate-800 space-y-3">
+                    <div className="pt-3 border-t border-[#2D2240] space-y-3">
                       {threadItems.length === 0 ? (
-                        <div className="text-xs text-slate-400">
+                        <div className="text-xs text-[#9E8BB8]">
                           No solution steps contributed yet. Contribute the first recursive step below.
                         </div>
                       ) : (
                         <div className="space-y-2">
                           {threadItems.map((item) => (
-                            <div key={item.id} className="p-3 bg-slate-950 border border-slate-800 rounded-md text-xs space-y-1">
-                              <div className="flex justify-between">
-                                <span className="font-semibold text-slate-100">{item.stepTitle}</span>
-                                <span className="font-mono text-sky-400">{item.primitiveApplied}</span>
+                            <div key={item.id} className="p-3 bg-[#09070F] border border-[#2D2240] rounded-xl sm:rounded-md text-xs space-y-1">
+                              <div className="flex justify-between gap-2">
+                                <span className="font-semibold text-[#F3EEF9]">{item.stepTitle}</span>
+                                <span className="font-mono text-[#C77DFF] shrink-0">{item.primitiveApplied}</span>
                               </div>
-                              <div className="text-slate-300">{item.formulaNote}</div>
-                              <div className="text-slate-400 font-mono">By {item.authorName}</div>
+                              <div className="text-[#B8A8CF]">{item.formulaNote}</div>
+                              <div className="text-[#9E8BB8] font-mono">By {item.authorName}</div>
                             </div>
                           ))}
                         </div>
@@ -1262,11 +1378,11 @@ export default function SocialNetworkView({
                         onSubmit={(e) => void handleSubmitSolutionStep(post, e)}
                         className="space-y-2"
                       >
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                           <select
                             value={primitiveApplied}
                             onChange={(e) => setPrimitiveApplied(e.target.value as PrimitiveId)}
-                            className="col-span-1 px-2 py-1.5 text-xs font-mono bg-slate-950 text-slate-100 border border-slate-700 rounded"
+                            className="sm:col-span-1 px-2.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-mono bg-[#09070F] text-[#F3EEF9] border border-[#2D2240] rounded-xl sm:rounded"
                           >
                             {GOVERNING_PRIMES.map((p) => (
                               <option key={p.code} value={p.code}>
@@ -1279,21 +1395,21 @@ export default function SocialNetworkView({
                             value={stepTitle}
                             onChange={(e) => setStepTitle(e.target.value)}
                             placeholder="Step title..."
-                            className="col-span-2 px-2.5 py-1.5 text-xs bg-slate-950 text-slate-100 placeholder:text-slate-500 border border-slate-700 rounded"
+                            className="sm:col-span-2 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-base sm:text-xs bg-[#09070F] text-[#F3EEF9] placeholder:text-[#7E6C99] border border-[#2D2240] rounded-xl sm:rounded"
                           />
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex flex-col sm:flex-row gap-2">
                           <input
                             type="text"
                             value={formulaNote}
                             onChange={(e) => setFormulaNote(e.target.value)}
                             placeholder="Add concrete next step or relational insight..."
-                            className="flex-1 px-2.5 py-1.5 text-xs bg-slate-950 text-slate-100 placeholder:text-slate-500 border border-slate-700 rounded"
+                            className="flex-1 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-base sm:text-xs bg-[#09070F] text-[#F3EEF9] placeholder:text-[#7E6C99] border border-[#2D2240] rounded-xl sm:rounded"
                           />
                           <button
                             type="submit"
                             disabled={submittingStep}
-                            className="px-3 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 rounded whitespace-nowrap shrink-0"
+                            className="w-full sm:w-auto px-4 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-medium text-[#F3EEF9] bg-[#7B2CBF] hover:bg-[#9D4EDD] rounded-xl sm:rounded whitespace-nowrap shrink-0"
                           >
                             {submittingStep ? 'Adding...' : 'Add Step'}
                           </button>
@@ -1307,20 +1423,20 @@ export default function SocialNetworkView({
           </div>
         </section>
 
-        {/* RIGHT COLUMN: Resonance Discovery & Position Compass */}
-        <aside className="lg:col-span-3 space-y-5 lg:sticky lg:top-24">
+        {/* RIGHT COLUMN (3rd on mobile, 3rd on desktop): Resonance Discovery & Position Compass */}
+        <aside className="order-3 lg:order-3 lg:col-span-3 space-y-4 sm:space-y-5 lg:sticky lg:top-24 min-w-0">
           {/* Who to Connect With */}
-          <div className="bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-4">
+          <div className="bg-[#0F0C16] border border-[#2D2240] rounded-2xl sm:rounded-lg p-4 sm:p-5 space-y-4">
             <div>
-              <h2 className="text-sm font-semibold text-slate-100">
+              <h2 className="text-sm font-semibold text-[#F3EEF9]">
                 Creators Who Complete Your Position
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-[#9E8BB8] mt-0.5">
                 Ranked by harmonic resonance &amp; complementary governing primitives
               </p>
             </div>
 
-            <div className="divide-y divide-slate-800">
+            <div className="divide-y divide-[#2D2240]">
               {unifiedCreators
                 .filter(({ creator }) => creator.uid !== userUid)
                 .sort((a, b) => b.metrics.combinedAlignment - a.metrics.combinedAlignment)
@@ -1343,18 +1459,18 @@ export default function SocialNetworkView({
                               src={creator.avatarUrl}
                               alt={creator.displayName}
                               referrerPolicy="no-referrer"
-                              className="w-9 h-9 rounded-full object-cover border border-slate-700 shrink-0"
+                              className="w-9 h-9 rounded-full object-cover border border-[#2D2240] shrink-0"
                             />
                           ) : (
-                            <div className="w-9 h-9 rounded-full bg-slate-800 text-slate-100 flex items-center justify-center text-xs font-semibold shrink-0">
+                            <div className="w-9 h-9 rounded-full bg-[#161221] text-[#F3EEF9] flex items-center justify-center text-xs font-semibold shrink-0">
                               {creator.displayName.slice(0, 1).toUpperCase()}
                             </div>
                           )}
                           <div className="min-w-0">
-                            <div className="text-xs font-semibold text-slate-100 truncate">
+                            <div className="text-xs font-semibold text-[#F3EEF9] truncate">
                               {creator.displayName}
                             </div>
-                            <div className="text-[11px] text-slate-400 truncate">
+                            <div className="text-[11px] text-[#9E8BB8] truncate">
                               {creator.primaryPrimitive} · {Math.round(metrics.cosineResonance * 100)}% res
                               {coversText ? ` · Covers ${coversText}` : ''}
                             </div>
@@ -1369,7 +1485,7 @@ export default function SocialNetworkView({
                           <button
                             type="button"
                             onClick={() => void handleConnectCreator(creator, metrics)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-sky-300 bg-sky-950/60 hover:bg-sky-900/70 border border-sky-800/70 rounded whitespace-nowrap shrink-0"
+                            className="inline-flex items-center justify-center gap-1 px-3 py-2 sm:py-1 min-h-[44px] sm:min-h-0 text-xs sm:text-[11px] font-medium text-[#E0AAFF] bg-[#7B2CBF]/25 hover:bg-[#7B2CBF]/40 border border-[#9D4EDD]/50 rounded-xl sm:rounded whitespace-nowrap shrink-0"
                           >
                             <Link2 className="w-3 h-3" />
                             Connect
@@ -1383,17 +1499,17 @@ export default function SocialNetworkView({
           </div>
 
           {/* 8 Governing Primitives Reference */}
-          <div className="bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-3">
-            <div className="text-sm font-semibold text-slate-100">
+          <div className="bg-[#0F0C16] border border-[#2D2240] rounded-2xl sm:rounded-lg p-4 sm:p-5 space-y-3">
+            <div className="text-sm font-semibold text-[#F3EEF9]">
               The 8 Governing Primitives
             </div>
             <div className="space-y-2 text-xs">
               {GOVERNING_PRIMES.map((p, idx) => (
                 <div key={p.code} className="flex items-center justify-between gap-2">
-                  <span className="text-slate-300 truncate">
-                    <span className="font-mono font-semibold text-sky-400">{p.code}</span> · {p.positionRole} ({p.name})
+                  <span className="text-[#B8A8CF] truncate">
+                    <span className="font-mono font-semibold text-[#C77DFF]">{p.code}</span> · {p.positionRole} ({p.name})
                   </span>
-                  <span className="font-mono text-slate-400 tabular-nums shrink-0">
+                  <span className="font-mono text-[#9E8BB8] tabular-nums shrink-0">
                     {myVector[idx].toFixed(2)}
                   </span>
                 </div>
@@ -1402,92 +1518,92 @@ export default function SocialNetworkView({
           </div>
 
           {/* Autonomous Self-Building Engine Quick Access */}
-          <div className="bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-3">
+          <div className="bg-[#0F0C16] border border-[#2D2240] rounded-2xl sm:rounded-lg p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="text-sm font-semibold text-slate-100">Self-Building Engine</div>
+              <div className="text-sm font-semibold text-[#F3EEF9]">Self-Building Engine</div>
               <span className="font-mono text-[11px] text-emerald-400 tabular-nums">
                 Epoch {overview?.epoch ?? 0} · Zero LLM
               </span>
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="p-2 bg-slate-950 border border-slate-800 rounded">
-                <div className="text-slate-400">Mounted Services</div>
-                <div className="font-mono font-semibold text-slate-100 tabular-nums">
+              <div className="p-2.5 bg-[#09070F] border border-[#2D2240] rounded-xl sm:rounded">
+                <div className="text-[#9E8BB8]">Mounted Services</div>
+                <div className="font-mono font-semibold text-[#F3EEF9] tabular-nums">
                   {overview?.mountedServices.length ?? 0}
                 </div>
               </div>
-              <div className="p-2 bg-slate-950 border border-slate-800 rounded">
-                <div className="text-slate-400">Learned Rules</div>
-                <div className="font-mono font-semibold text-slate-100 tabular-nums">
+              <div className="p-2.5 bg-[#09070F] border border-[#2D2240] rounded-xl sm:rounded">
+                <div className="text-[#9E8BB8]">Learned Rules</div>
+                <div className="font-mono font-semibold text-[#F3EEF9] tabular-nums">
                   {overview?.rules.length ?? 0}
                 </div>
               </div>
-              <div className="p-2 bg-slate-950 border border-slate-800 rounded">
-                <div className="text-slate-400">Constituents</div>
-                <div className="font-mono font-semibold text-slate-100 tabular-nums">
+              <div className="p-2.5 bg-[#09070F] border border-[#2D2240] rounded-xl sm:rounded">
+                <div className="text-[#9E8BB8]">Constituents</div>
+                <div className="font-mono font-semibold text-[#F3EEF9] tabular-nums">
                   {overview?.constituents.length ?? 0}
                 </div>
               </div>
-              <div className="p-2 bg-slate-950 border border-slate-800 rounded">
-                <div className="text-slate-400">Ingested Repos</div>
-                <div className="font-mono font-semibold text-slate-100 tabular-nums">
+              <div className="p-2.5 bg-[#09070F] border border-[#2D2240] rounded-xl sm:rounded">
+                <div className="text-[#9E8BB8]">Ingested Repos</div>
+                <div className="font-mono font-semibold text-[#F3EEF9] tabular-nums">
                   {overview?.ingestedProjects.length ?? 0}
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-1.5 text-xs">
+            <div className="grid grid-cols-2 gap-2 text-xs">
               <button
                 type="button"
                 onClick={() => onNavigateTab('self-builder')}
-                className="px-2.5 py-1.5 font-medium text-white bg-blue-600 hover:bg-blue-500 rounded"
+                className="px-2.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 font-medium text-[#F3EEF9] bg-[#7B2CBF] hover:bg-[#9D4EDD] rounded-xl sm:rounded"
               >
                 Self-Builder
               </button>
               <button
                 type="button"
                 onClick={() => onNavigateTab('self-logic')}
-                className="px-2.5 py-1.5 font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded"
+                className="px-2.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 font-medium text-[#E5DAF5] bg-[#161221] hover:bg-[#221A33] border border-[#2D2240] rounded-xl sm:rounded"
               >
                 Self-Logic (.mjs)
               </button>
               <button
                 type="button"
                 onClick={() => onNavigateTab('ingestor')}
-                className="px-2.5 py-1.5 font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded"
+                className="px-2.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 font-medium text-[#E5DAF5] bg-[#161221] hover:bg-[#221A33] border border-[#2D2240] rounded-xl sm:rounded"
               >
                 File Ingestor
               </button>
               <button
                 type="button"
                 onClick={() => onNavigateTab('hypergraph')}
-                className="px-2.5 py-1.5 font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded"
+                className="px-2.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 font-medium text-[#E5DAF5] bg-[#161221] hover:bg-[#221A33] border border-[#2D2240] rounded-xl sm:rounded"
               >
                 Hypergraph
               </button>
             </div>
-            <div className="flex gap-1.5 text-xs">
+            <div className="grid grid-cols-2 sm:flex gap-2 text-xs">
               <button
                 type="button"
                 disabled={evolving}
                 onClick={onRunEvolution}
-                className="flex-1 px-2.5 py-1.5 font-medium text-sky-300 bg-sky-950/60 hover:bg-sky-900/70 border border-sky-800/70 disabled:opacity-50 rounded"
+                className="flex-1 px-2.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 font-medium text-[#E0AAFF] bg-[#7B2CBF]/25 hover:bg-[#7B2CBF]/40 border border-[#9D4EDD]/50 disabled:opacity-50 rounded-xl sm:rounded"
               >
                 {evolving ? 'Evolving...' : 'Evolve Cycle'}
               </button>
               <button
                 type="button"
                 onClick={() => onNavigateTab('verify')}
-                className="px-2.5 py-1.5 font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded"
+                className="px-2.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 font-medium text-[#E5DAF5] bg-[#161221] hover:bg-[#221A33] border border-[#2D2240] rounded-xl sm:rounded"
               >
-                12 Probes
+                19 Probes
               </button>
             </div>
           </div>
 
           {/* Google Drive Quick Status */}
-          <div className="bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-2.5">
-            <div className="text-sm font-semibold text-slate-100">Google Drive Vault</div>
-            <p className="text-xs text-slate-400">
+          <div className="bg-[#0F0C16] border border-[#2D2240] rounded-2xl sm:rounded-lg p-4 sm:p-5 space-y-2.5">
+            <div className="text-sm font-semibold text-[#F3EEF9]">Google Drive Vault</div>
+            <p className="text-xs text-[#9E8BB8]">
               {accessToken
                 ? `${driveFiles.length} Drive file(s) synced for attachments and runtime ingestion.`
                 : 'Connect Google Drive to attach creator files or export solved blueprints.'}
@@ -1495,7 +1611,7 @@ export default function SocialNetworkView({
             <button
               type="button"
               onClick={onOpenDriveVault}
-              className="w-full px-3 py-2 text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-md"
+              className="w-full px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-medium text-[#E5DAF5] bg-[#161221] hover:bg-[#221A33] border border-[#2D2240] rounded-xl sm:rounded-md"
             >
               Open Drive Vault
             </button>
@@ -1503,32 +1619,39 @@ export default function SocialNetworkView({
         </aside>
       </div>
 
-      {/* Confirmation Dialog for Drive Export */}
+      {/* Confirmation Dialog / Bottom Sheet for Drive Export */}
       {pendingDriveExport && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-slate-900 border border-slate-700 rounded-lg p-6 space-y-4">
-            <h3 className="text-base font-semibold text-slate-100">
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setPendingDriveExport(null)}
+        >
+          <div
+            className="max-w-md w-full bg-[#0F0C16] border border-[#2D2240] rounded-t-3xl sm:rounded-lg p-5 sm:p-6 pb-8 sm:pb-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 rounded-full bg-[#3D2E54] mx-auto sm:hidden" />
+            <h3 className="text-base font-semibold text-[#F3EEF9]">
               Save Solution Blueprint to Google Drive?
             </h3>
-            <p className="text-sm text-slate-300">
+            <p className="text-sm text-[#B8A8CF]">
               This will create{' '}
-              <span className="font-mono text-sky-300">
+              <span className="font-mono text-[#E0AAFF]">
                 resonance-{pendingDriveExport.id.slice(0, 10)}.md
               </span>{' '}
               in your Google Drive with the deterministic position math for “{pendingDriveExport.title}”.
             </p>
-            <div className="flex justify-end gap-3">
+            <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setPendingDriveExport(null)}
-                className="px-4 py-2 text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-md"
+                className="px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-medium text-[#E5DAF5] bg-[#161221] hover:bg-[#221A33] border border-[#2D2240] rounded-xl sm:rounded-md"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={() => void confirmSaveBlueprintToDrive()}
-                className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 rounded-md"
+                className="px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-medium text-[#F3EEF9] bg-[#7B2CBF] hover:bg-[#9D4EDD] rounded-xl sm:rounded-md"
               >
                 Confirm Save
               </button>

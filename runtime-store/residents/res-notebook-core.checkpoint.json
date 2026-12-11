@@ -2,16 +2,21 @@
   "id": "res-notebook-core",
   "name": "Dimensional Research Notebook",
   "ontologicalAddress": "sst://pa-mount/ki:dimensional-notebook.ik-il/e01@res001",
-  "checkpointVersion": 5,
+  "checkpointVersion": 15,
   "sharedData": {
     "activeThesis": "Black Book 5x5 + Creissels 10-slot verbal template",
     "notes": [
       "Solar Plexus (-4), Throat (0), G Center (+5) anchored; remaining 6 centers unresolved.",
       "Gate-E atomic durability check",
+      "Gate-E atomic durability check",
+      "Gate-E atomic durability check",
+      "Gate-E atomic durability check",
+      "Gate-E atomic durability check",
+      "Gate-E atomic durability check",
       "Gate-E atomic durability check"
     ],
-    "entryCount": 3,
-    "lastModifiedAt": "2026-12-11T14:12:46.207Z"
+    "entryCount": 8,
+    "lastModifiedAt": "2026-12-11T14:54:36.119Z"
   },
   "savedViews": {
     "default": {
@@ -19,8 +24,8 @@
       "label": "Primary Research View",
       "scrollOffset": 42,
       "filterKey": "gate-e",
-      "savedAt": "2026-12-11T14:12:46.207Z"
+      "savedAt": "2026-12-11T14:54:36.119Z"
     }
   },
-  "savedAt": "2026-12-11T14:12:46.215Z"
+  "savedAt": "2026-12-11T14:54:36.134Z"
 }

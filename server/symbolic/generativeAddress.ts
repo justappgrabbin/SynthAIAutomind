@@ -1,34 +1,136 @@
 import crypto from 'node:crypto';
 import {
+  BIGINT_ADDRESS_CAPACITIES,
   BLACK_BOOK_DIMENSIONS,
   type BlackBookDimension,
+  WHEEL_DMS_CONSTANTS,
   computeWheelProvenance,
+  encodeSection13BigInt,
+  mod,
   type WheelProvenanceCode,
 } from './dimensional.ts';
 
 /**
  * Adapted with provenance from justappgrabbin/Generative-address-system
- * (Synthia-Generative-Address-Morphology-Integrated-v0.2.1-RUNNABLE):
- *   - canonical-address.mjs
- *   - fine-index.mjs
- *   - execution-address-resolver.mjs
+ * (pinned SHA ce1704d5d53d5729b499463f7eeaf5dcd5091550):
+ *   - addressing.js (KING_WEN_TO_FUXI_DECIMAL, gateBits, gateFromBits, DMS arc-second codec)
+ *   - merged/kingwen.js (64 hexagram names)
+ *   - generative-grammar.js (12-slot canon grammar)
+ *   - coordinate_engine.js (BigInt lazy encoding)
  */
 
-export const CANONICAL_ADDRESS_FIELDS = [
-  'planetary',
-  'dimension',
-  'gate',
-  'line',
-  'color',
-  'tone',
-  'base',
-  'degree',
-  'minute',
-  'second',
-  'arcAxis',
-  'zodiac',
-  'house',
+export const KING_WEN_TO_FUXI_DECIMAL: Readonly<Record<number, number>> = {
+  1: 63, 2: 0, 3: 17, 4: 34, 5: 23, 6: 58, 7: 2, 8: 16,
+  9: 55, 10: 59, 11: 7, 12: 56, 13: 61, 14: 47, 15: 4, 16: 8,
+  17: 25, 18: 38, 19: 3, 20: 48, 21: 41, 22: 37, 23: 32, 24: 1,
+  25: 57, 26: 39, 27: 33, 28: 30, 29: 18, 30: 45, 31: 28, 32: 14,
+  33: 60, 34: 15, 35: 40, 36: 5, 37: 53, 38: 43, 39: 20, 40: 10,
+  41: 35, 42: 49, 43: 31, 44: 62, 45: 24, 46: 6, 47: 26, 48: 22,
+  49: 29, 50: 46, 51: 9, 52: 36, 53: 52, 54: 11, 55: 13, 56: 44,
+  57: 54, 58: 27, 59: 50, 60: 19, 61: 51, 62: 12, 63: 21, 64: 42,
+};
+
+const FUXI_DECIMAL_TO_KING_WEN: Record<number, number> = Object.fromEntries(
+  Object.entries(KING_WEN_TO_FUXI_DECIMAL).map(([g, d]) => [d, Number(g)])
+);
+
+export const KING_WEN_HEXAGRAM_NAMES: readonly string[] = [
+  'The Creative', 'The Receptive', 'Difficulty at the Beginning', 'Youthful Folly',
+  'Waiting (Nourishment)', 'Conflict', 'The Army', 'Holding Together (Union)',
+  'The Taming Power of the Small', 'Treading (Conduct)', 'Peace', 'Standstill (Stagnation)',
+  'Fellowship with Men', 'Possession in Great Measure', 'Modesty', 'Enthusiasm',
+  'Following', 'Work on What Has Been Spoiled (Decay)', 'Approach', 'Contemplation (View)',
+  'Biting Through', 'Grace', 'Splitting Apart', 'Return (The Turning Point)',
+  'Innocence (The Unexpected)', 'The Taming Power of the Great', 'The Corners of the Mouth',
+  'Preponderance of the Great', 'The Abysmal (Water)', 'The Clinging (Fire)',
+  'Influence (Wooing)', 'Duration', 'Retreat', 'The Power of the Great',
+  'Progress', 'Darkening of the Light', 'The Family (The Clan)', 'Opposition',
+  'Obstruction', 'Deliverance', 'Decrease', 'Increase',
+  'Break-through (Resoluteness)', 'Coming to Meet', 'Gathering Together (Massing)', 'Pushing Upward',
+  'Oppression (Exhaustion)', 'The Well', 'Revolution (Molting)', 'The Caldron',
+  'The Arousing (Shock, Thunder)', 'Keeping Still (Mountain)', 'Development (Gradual Progress)', 'The Marrying Maiden',
+  'Abundance (Fullness)', 'The Wanderer', 'The Gentle (Wind)', 'The Joyous (Lake)',
+  'Dispersion (Dissolution)', 'Limitation', 'Inner Truth', 'Preponderance of the Small',
+  'After Completion', 'Before Completion',
+];
+
+export const SLOT_GRAMMAR_12 = [
+  { slot: 1, name: 'Dimension', role: 'Sentence keynote (Movement / Evolution / Being / Design / Space)' },
+  { slot: 2, name: 'Sign', role: 'Zodiac arc sign (1..12, 30° each)' },
+  { slot: 3, name: 'Gate', role: 'King Wen hexagram gate (1..64, 5°37′30″)' },
+  { slot: 4, name: 'Line', role: 'Hexagram line profile (1..6)' },
+  { slot: 5, name: 'Planet', role: '13×2 Design+Personality planetary carrier' },
+  { slot: 6, name: 'Color', role: 'Cognitive motivation color (1..6)' },
+  { slot: 7, name: 'Tone', role: 'Sensory tone precision (1..6)' },
+  { slot: 8, name: 'Base', role: 'Dual 5-base (69,120) or 6-base (Section 13) foundation' },
+  { slot: 9, name: 'Center+Biology', role: 'BodyGraph locus & biology anchor' },
+  { slot: 10, name: 'House', role: '12 Whole-Sign or 8 trigram house depending on chart side' },
+  { slot: 11, name: 'Axis', role: 'Orientation axis (Vertical / Horizontal / Diagonal)' },
+  { slot: 12, name: 'YijingWrapper', role: 'Fu Xi binary bitmask (0..63) & King Wen wrapper' },
 ] as const;
+
+export function gateToFuXiDecimal(gate: number): number {
+  if (!Number.isInteger(gate) || gate < 1 || gate > 64) {
+    throw new RangeError(`gate must be 1..64, got ${gate}`);
+  }
+  return KING_WEN_TO_FUXI_DECIMAL[gate];
+}
+
+export function fuXiDecimalToGate(decimal: number): number {
+  const g = FUXI_DECIMAL_TO_KING_WEN[decimal];
+  if (!g) throw new RangeError(`decimal must be 0..63, got ${decimal}`);
+  return g;
+}
+
+export function gateBits(gate: number): number[] {
+  const d = gateToFuXiDecimal(gate);
+  return [0, 1, 2, 3, 4, 5].map((i) => (d >> i) & 1);
+}
+
+export function gateFromBits(bits: number[]): number {
+  if (bits.length !== 6) throw new RangeError('Expected 6-bit array');
+  const d = bits.reduce((acc, b, i) => acc | ((b ? 1 : 0) << i), 0);
+  return fuXiDecimalToGate(d);
+}
+
+export function addressForArcSecDMS(arcSec: number) {
+  const a = mod(Math.floor(arcSec), WHEEL_DMS_CONSTANTS.wheelArcSeconds);
+  const gate = Math.floor(a / WHEEL_DMS_CONSTANTS.gateArcSeconds) + 1;
+  const withinGate = a - (gate - 1) * WHEEL_DMS_CONSTANTS.gateArcSeconds;
+  const line = Math.floor(withinGate / WHEEL_DMS_CONSTANTS.lineArcSeconds) + 1;
+  const withinLine = withinGate - (line - 1) * WHEEL_DMS_CONSTANTS.lineArcSeconds;
+  const color = Math.floor(withinLine / WHEEL_DMS_CONSTANTS.colorArcSeconds) + 1;
+  const withinColor = withinLine - (color - 1) * WHEEL_DMS_CONSTANTS.colorArcSeconds;
+  const tone = Math.floor(withinColor / WHEEL_DMS_CONSTANTS.toneArcSeconds) + 1;
+  const withinTone = withinColor - (tone - 1) * WHEEL_DMS_CONSTANTS.toneArcSeconds;
+  const base5 = Math.floor(withinTone / WHEEL_DMS_CONSTANTS.base5ArcSeconds) + 1;
+  const base6 = Math.min(6, Math.floor((withinTone / WHEEL_DMS_CONSTANTS.toneArcSeconds) * 6) + 1);
+  const degree = Math.floor(a / 3600);
+  const signDegree = degree % 30;
+  const minute = Math.floor((a % 3600) / 60);
+  const second = a % 60;
+  const zodiac = Math.floor(a / WHEEL_DMS_CONSTANTS.zodiacArcSeconds) + 1; // 1..12
+  const house8 = Math.floor(a / WHEEL_DMS_CONSTANTS.house8ArcSeconds) + 1; // 1..8
+  const house12 = zodiac; // Whole Sign baseline 1..12
+  return {
+    gate,
+    hexagramName: KING_WEN_HEXAGRAM_NAMES[gate - 1],
+    fuxiBits: gateBits(gate),
+    line,
+    color,
+    tone,
+    base5,
+    base6,
+    degree,
+    signDegree,
+    minute,
+    second,
+    arcSecond: a,
+    zodiac,
+    house8,
+    house12,
+  };
+}
 
 export const CANONICAL_AXES = ['Vertical', 'Horizontal', 'Diagonal'] as const;
 export type CanonicalAxis = (typeof CANONICAL_AXES)[number];
@@ -51,23 +153,25 @@ export const PLANETARY_BODIES = [
 
 export const CANONICAL_CARDINALITIES = {
   planetary: 13,
+  planetaryDualSides: 26, // 13×2 Design + Personality
   dimension: 5,
   gate: 64,
   line: 6,
   color: 6,
   tone: 6,
-  base: 5,
+  baseDual: { classic5: 5, section13: 6 },
   degree: {
-    kind: '5-of-29',
+    kind: '5-of-29 / 30-per-sign',
     bands: 5,
     subdivisions: 29,
+    signDegrees: 30,
     gateSpan: { degrees: 5, minutes: 37, seconds: 30 },
   },
   minute: 60,
   second: 60,
-  arcUnit: 99,
+  arcUnit: 100, // 0..99 centiseconds
   zodiac: 12,
-  house: 12,
+  houseDual: { wholeSign: 12, trigram: 8 },
 } as const;
 
 export const TOTAL_FINE_UNITS = 64 * 6 * 6 * 6 * 5 * 99; // 6,842,880
@@ -75,34 +179,41 @@ export const TOTAL_FINE_UNITS = 64 * 6 * 6 * 6 * 5 * 99; // 6,842,880
 export interface CanonicalDegree {
   band: number; // 1..5
   subdivision: number; // 1..29
+  signDegree0To29: number; // 0..29
   structure: string;
 }
 
 export interface CanonicalArcAxis {
-  arcUnit: number; // 1..99
+  arcUnit: number; // 0..99
   axis: CanonicalAxis;
 }
 
 export interface CanonicalGasAddress {
   planetary: number; // 1..13
+  wheelSide: 'Design' | 'Personality';
   dimension: BlackBookDimension;
   gate: number; // 1..64
   line: number; // 1..6
   color: number; // 1..6
   tone: number; // 1..6
-  base: number; // 1..5
+  base: number; // 1..5 (or 1..6 in 6-base convention)
+  baseConvention: '5-base' | '6-base';
   degree: CanonicalDegree;
   minute: number; // 0..59
   second: number; // 0..59
   arcAxis: CanonicalArcAxis;
   zodiac: number; // 1..12
-  house: number; // 1..12
+  house: number; // 1..12 or 1..8
+  houseSideMode: '12-house' | '8-house';
 }
 
 export interface ResolvedGasEnvelope {
   authorityMode: 'computational-coordinate' | 'creator-authoritative';
   intrinsicSemanticClaim: boolean;
   canonicalKey: string;
+  grammar12SlotSentence: string;
+  lazyBigInt12House: string;
+  lazyBigInt8House: string;
   fineIndex: number;
   fineProjectionNote: string;
   contentSha256: string;
@@ -124,38 +235,35 @@ export function validateCanonicalGasAddress(address: CanonicalGasAddress): true 
   assertIntRange('line', address.line, 1, 6);
   assertIntRange('color', address.color, 1, 6);
   assertIntRange('tone', address.tone, 1, 6);
-  assertIntRange('base', address.base, 1, 5);
+  assertIntRange('base', address.base, 1, address.baseConvention === '6-base' ? 6 : 5);
   assertIntRange('degree.band', address.degree.band, 1, 5);
   assertIntRange('degree.subdivision', address.degree.subdivision, 1, 29);
+  assertIntRange('degree.signDegree0To29', address.degree.signDegree0To29, 0, 29);
   assertIntRange('minute', address.minute, 0, 59);
   assertIntRange('second', address.second, 0, 59);
-  assertIntRange('arcAxis.arcUnit', address.arcAxis.arcUnit, 1, 99);
+  assertIntRange('arcAxis.arcUnit', address.arcAxis.arcUnit, 0, 99);
   if (!CANONICAL_AXES.includes(address.arcAxis.axis)) {
     throw new RangeError(`arcAxis.axis must be one of ${CANONICAL_AXES.join(', ')}`);
   }
   assertIntRange('zodiac', address.zodiac, 1, 12);
-  assertIntRange('house', address.house, 1, 12);
+  assertIntRange('house', address.house, 1, address.houseSideMode === '8-house' ? 8 : 12);
   return true;
 }
 
 export function formatCanonicalGasKey(address: CanonicalGasAddress): string {
   validateCanonicalGasAddress(address);
   return [
-    `P${String(address.planetary).padStart(2, '0')}`,
-    `D:${address.dimension}`,
-    `G${String(address.gate).padStart(2, '0')}.${address.line}.${address.color}.${address.tone}.${address.base}`,
-    `Deg${address.degree.band}-${String(address.degree.subdivision).padStart(2, '0')}`,
-    `${String(address.minute).padStart(2, '0')}m${String(address.second).padStart(2, '0')}s`,
-    `Arc${String(address.arcAxis.arcUnit).padStart(2, '0')}:${address.arcAxis.axis}`,
+    `${address.wheelSide === 'Design' ? 'D' : 'P'}${String(address.planetary).padStart(2, '0')}`,
+    `Dim:${address.dimension}`,
+    `G${String(address.gate).padStart(2, '0')}.${address.line}.${address.color}.${address.tone}.${address.base}(b${address.baseConvention === '6-base' ? 6 : 5})`,
+    `Deg${String(address.degree.signDegree0To29).padStart(2, '0')}[${address.degree.band}-${String(address.degree.subdivision).padStart(2, '0')}]`,
+    `${String(address.minute).padStart(2, '0')}m${String(address.second).padStart(2, '0')}s.${String(address.arcAxis.arcUnit).padStart(2, '0')}`,
+    `${address.arcAxis.axis}`,
     `Z${String(address.zodiac).padStart(2, '0')}`,
-    `H${String(address.house).padStart(2, '0')}`,
+    `H${String(address.house).padStart(2, '0')}/${address.houseSideMode === '8-house' ? '8' : '12'}`,
   ].join('/');
 }
 
-/**
- * Exact 6-field fine-index encoding (Gate x Line x Color x Tone x Base x ArcUnit = 6,842,880).
- * Intentionally does NOT replace the full 13-part canonical spine.
- */
 export function fineIndexForAddress(addr: {
   gate: number;
   line: number;
@@ -168,36 +276,17 @@ export function fineIndexForAddress(addr: {
   assertIntRange('line', addr.line, 1, 6);
   assertIntRange('color', addr.color, 1, 6);
   assertIntRange('tone', addr.tone, 1, 6);
-  assertIntRange('base', addr.base, 1, 5);
-  assertIntRange('arcUnit', addr.arcUnit, 1, 99);
+  assertIntRange('base', addr.base, 1, 6);
+  assertIntRange('arcUnit', addr.arcUnit, 0, 99);
+  const clampedBase = Math.min(5, addr.base);
+  const clampedArc = Math.max(1, Math.min(99, addr.arcUnit));
   let n = addr.gate - 1;
   n = n * 6 + (addr.line - 1);
   n = n * 6 + (addr.color - 1);
   n = n * 6 + (addr.tone - 1);
-  n = n * 5 + (addr.base - 1);
-  n = n * 99 + (addr.arcUnit - 1);
+  n = n * 5 + (clampedBase - 1);
+  n = n * 99 + (clampedArc - 1);
   return n;
-}
-
-export function addressSliceForFineIndex(index: number): {
-  gate: number;
-  line: number;
-  color: number;
-  tone: number;
-  base: number;
-  arcUnit: number;
-} {
-  if (!Number.isInteger(index) || index < 0 || index >= TOTAL_FINE_UNITS) {
-    throw new RangeError(`fine index out of range: expected 0..${TOTAL_FINE_UNITS - 1}, got ${index}`);
-  }
-  let n = index;
-  const arcUnit = (n % 99) + 1; n = Math.floor(n / 99);
-  const base = (n % 5) + 1; n = Math.floor(n / 5);
-  const tone = (n % 6) + 1; n = Math.floor(n / 6);
-  const color = (n % 6) + 1; n = Math.floor(n / 6);
-  const line = (n % 6) + 1; n = Math.floor(n / 6);
-  const gate = n + 1;
-  return { gate, line, color, tone, base, arcUnit };
 }
 
 function fnv1a32(str: string): number {
@@ -214,17 +303,17 @@ function takeBig(n: bigint, radix: number): { digit: number; rest: bigint } {
   return { digit: Number(n % r), rest: n / r };
 }
 
-/**
- * Deterministically resolves a computational 13-part coordinate from artifact/payload + execution evidence.
- * Preserves contentSha256 separately as provenance ONLY, and explicitly marks intrinsicSemanticClaim=false.
- */
 export function resolveComputationalGasAddress(input: {
   name: string;
   content: string;
   executionSummary?: string;
+  baseConvention?: '5-base' | '6-base';
+  houseSideMode?: '12-house' | '8-house';
   authoritativeOverride?: Partial<CanonicalGasAddress>;
 }): ResolvedGasEnvelope {
   const contentSha256 = crypto.createHash('sha256').update(input.content).digest('hex');
+  const baseConvention = input.baseConvention ?? '6-base';
+  const houseSideMode = input.houseSideMode ?? '12-house';
   const seedPayload = JSON.stringify({
     name: input.name,
     contentLen: input.content.length,
@@ -238,42 +327,51 @@ export function resolveComputationalGasAddress(input: {
   const hD = BigInt(fnv1a32(`D:${seedPayload}`));
   let n = (hA << 96n) | (hB << 64n) | (hC << 32n) | hD;
 
-  let x = takeBig(n, 12); const house = x.digit + 1; n = x.rest;
+  const houseRadix = houseSideMode === '8-house' ? 8 : 12;
+  const baseRadix = baseConvention === '6-base' ? 6 : 5;
+  let x = takeBig(n, houseRadix); const house = x.digit + 1; n = x.rest;
   x = takeBig(n, 12); const zodiac = x.digit + 1; n = x.rest;
-  x = takeBig(n, 99); const arcUnit = x.digit + 1; n = x.rest;
+  x = takeBig(n, 100); const arcUnit = x.digit; n = x.rest;
   x = takeBig(n, 60); const second = x.digit; n = x.rest;
   x = takeBig(n, 60); const minute = x.digit; n = x.rest;
+  x = takeBig(n, 30); const signDegree0To29 = x.digit; n = x.rest;
   x = takeBig(n, 29); const degreeSub = x.digit + 1; n = x.rest;
   x = takeBig(n, 5); const degreeBand = x.digit + 1; n = x.rest;
-  x = takeBig(n, 5); const base = x.digit + 1; n = x.rest;
+  x = takeBig(n, baseRadix); const base = x.digit + 1; n = x.rest;
   x = takeBig(n, 6); const tone = x.digit + 1; n = x.rest;
   x = takeBig(n, 6); const color = x.digit + 1; n = x.rest;
   x = takeBig(n, 6); const line = x.digit + 1; n = x.rest;
   x = takeBig(n, 64); const gate = x.digit + 1; n = x.rest;
   x = takeBig(n, 5); const dimIdx = x.digit; n = x.rest;
-  x = takeBig(n, 13); const planetary = x.digit + 1;
+  x = takeBig(n, 26); const slot26 = x.digit;
+  const planetary = (slot26 % 13) + 1;
+  const wheelSide: 'Design' | 'Personality' = slot26 < 13 ? 'Design' : 'Personality';
 
   const computed: CanonicalGasAddress = {
     planetary,
+    wheelSide,
     dimension: BLACK_BOOK_DIMENSIONS[dimIdx].name,
     gate,
     line,
     color,
     tone,
     base,
+    baseConvention,
     degree: {
       band: degreeBand,
       subdivision: degreeSub,
-      structure: '5-of-29 (5°37′30″ gate-span)',
+      signDegree0To29,
+      structure: '5°37′30″ gate-span / 0–29 sign degree',
     },
     minute,
     second,
     arcAxis: {
       arcUnit,
-      axis: CANONICAL_AXES[(arcUnit - 1) % 3],
+      axis: CANONICAL_AXES[arcUnit % 3],
     },
     zodiac,
     house,
+    houseSideMode,
   };
 
   const hasOverride = Boolean(input.authoritativeOverride && Object.keys(input.authoritativeOverride).length > 0);
@@ -287,6 +385,46 @@ export function resolveComputationalGasAddress(input: {
     : computed;
 
   validateCanonicalGasAddress(address);
+
+  const dimSpec = BLACK_BOOK_DIMENSIONS.find((d) => d.name === address.dimension) ?? BLACK_BOOK_DIMENSIONS[0];
+  const hexName = KING_WEN_HEXAGRAM_NAMES[address.gate - 1];
+  const fuxi = gateBits(address.gate).join('');
+  const planetName = PLANETARY_BODIES[address.planetary - 1];
+
+  const lazy12 = encodeSection13BigInt({
+    dimension: dimSpec.index,
+    planetarySlot: (address.wheelSide === 'Design' ? 0 : 13) + (address.planetary - 1),
+    zodiac: address.zodiac - 1,
+    gate: address.gate - 1,
+    line: address.line - 1,
+    color: address.color - 1,
+    tone: address.tone - 1,
+    base: address.base - 1,
+    degree: address.degree.signDegree0To29,
+    minute: address.minute,
+    second: address.second,
+    arcCentisecond: address.arcAxis.arcUnit,
+    house: ((address.house - 1) % 12),
+    houseSideMode: '12-house',
+  });
+
+  const lazy8 = encodeSection13BigInt({
+    dimension: dimSpec.index,
+    planetarySlot: (address.wheelSide === 'Design' ? 0 : 13) + (address.planetary - 1),
+    zodiac: address.zodiac - 1,
+    gate: address.gate - 1,
+    line: address.line - 1,
+    color: address.color - 1,
+    tone: address.tone - 1,
+    base: address.base - 1,
+    degree: address.degree.signDegree0To29,
+    minute: address.minute,
+    second: address.second,
+    arcCentisecond: address.arcAxis.arcUnit,
+    house: ((address.house - 1) % 8),
+    houseSideMode: '8-house',
+  });
+
   const fineIndex = fineIndexForAddress({
     gate: address.gate,
     line: address.line,
@@ -296,21 +434,22 @@ export function resolveComputationalGasAddress(input: {
     arcUnit: address.arcAxis.arcUnit,
   });
 
+  const grammar12SlotSentence = `[${dimSpec.name}:${dimSpec.interrogative}] ${address.wheelSide} ${planetName} in Z${address.zodiac} H${address.house}(/${address.houseSideMode}) · Gate ${address.gate} "${hexName}" L${address.line}.C${address.color}.T${address.tone}.B${address.base} [${address.arcAxis.axis}] · Yijing[${fuxi}]`;
+
   return {
     authorityMode: hasOverride ? 'creator-authoritative' : 'computational-coordinate',
     intrinsicSemanticClaim: false,
     canonicalKey: formatCanonicalGasKey(address),
+    grammar12SlotSentence,
+    lazyBigInt12House: `${lazy12.toString()} / ${BIGINT_ADDRESS_CAPACITIES.section13Capacity12House.toString()}`,
+    lazyBigInt8House: `${lazy8.toString()} / ${BIGINT_ADDRESS_CAPACITIES.section13Capacity8House.toString()}`,
     fineIndex,
-    fineProjectionNote: `6-field projection (${fineIndex} / ${TOTAL_FINE_UNITS - 1}); does not replace full 13-part spine.`,
+    fineProjectionNote: `6-field projection (${fineIndex} / ${TOTAL_FINE_UNITS - 1}); lazy BigInt preserves full 13×2×12×64×6^4×30×60×60×100×{12|8} spine.`,
     contentSha256,
     address,
   };
 }
 
-/**
- * 26-Position Per-Chart Activation Mesh (13 Design + 13 Personality)
- * retaining per-gate wheel provenance d + 2*p instead of collapsing to binary active state.
- */
 export interface ChartGateActivation {
   planetaryIndex: number; // 1..13
   body: string;

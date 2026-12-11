@@ -1,3 +1,9 @@
+/**
+ * UI Creator Position Vector Helper (P1..P8):
+ * Provides deterministic cosine & residual position projection for creator social cards.
+ * Subordinate to the canonical 13-part Generative Address System, Section 13 BigInt codec,
+ * and 13x2 (26 planetary) Human Design / Astro Resonance-Network engine in server/symbolic/.
+ */
 export interface GoverningPrimitive {
   index: number;
   code: string;

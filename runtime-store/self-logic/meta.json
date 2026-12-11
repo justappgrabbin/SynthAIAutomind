@@ -2,9 +2,229 @@
   "files": {
     "planner-heuristics.mjs": {
       "ontologicalAddress": "sst://mu-scope/ki:planner-heuristics.is-ik-ul/e01@068482",
-      "version": 18,
-      "lastModified": "2026-12-11T14:12:46.186Z",
+      "version": 38,
+      "lastModified": "2026-12-11T14:54:36.089Z",
       "snapshots": [
+        {
+          "id": "snap-8f3702f4",
+          "fileName": "planner-heuristics.mjs",
+          "version": 38,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:54:36.089Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "f9bb0961903b",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":2.3,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-2b7d36a5",
+          "fileName": "planner-heuristics.mjs",
+          "version": 37,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:54:35.983Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "7b1f2b0c18b7",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":2.3,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-997c015d",
+          "fileName": "planner-heuristics.mjs",
+          "version": 36,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:54:35.564Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "65f94f751729",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":2.15,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-3b01349c",
+          "fileName": "planner-heuristics.mjs",
+          "version": 35,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:54:35.478Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "ea22e7ce8c76",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":2.15,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-7cb5a195",
+          "fileName": "planner-heuristics.mjs",
+          "version": 34,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:47:30.863Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "d2133985eb75",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":2.15,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-d6cf5493",
+          "fileName": "planner-heuristics.mjs",
+          "version": 33,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:47:30.760Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "9f1e036feb90",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":2.15,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-a9658c07",
+          "fileName": "planner-heuristics.mjs",
+          "version": 32,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:47:30.296Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "afa44951273e",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":2,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-0b658117",
+          "fileName": "planner-heuristics.mjs",
+          "version": 31,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:47:30.186Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "56ec88e4fba8",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":2,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-c561c412",
+          "fileName": "planner-heuristics.mjs",
+          "version": 30,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:46:59.501Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "a485ac77b4c7",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":2,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-981d79ac",
+          "fileName": "planner-heuristics.mjs",
+          "version": 29,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:46:59.401Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "5aa011b99781",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":2,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-efc61336",
+          "fileName": "planner-heuristics.mjs",
+          "version": 28,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:46:59.035Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "18ae9e8ca3cd",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":1.85,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-3f63ec8d",
+          "fileName": "planner-heuristics.mjs",
+          "version": 27,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:46:58.988Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "bee81cf7df72",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":1.85,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-ad20f37b",
+          "fileName": "planner-heuristics.mjs",
+          "version": 26,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:46:46.929Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "aaeef957c5fc",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":1.85,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-0bf2e4bb",
+          "fileName": "planner-heuristics.mjs",
+          "version": 25,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:46:46.819Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "a4da60c5f4e7",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":1.85,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-de787417",
+          "fileName": "planner-heuristics.mjs",
+          "version": 24,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:46:46.417Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "fd4312086bf1",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":1.7,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-7fcf8e7e",
+          "fileName": "planner-heuristics.mjs",
+          "version": 23,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:46:46.365Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "dca2634069da",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":1.7,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-28c51e56",
+          "fileName": "planner-heuristics.mjs",
+          "version": 22,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:39:02.490Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "8b2f27315dbe",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":1.7,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-30bbaa22",
+          "fileName": "planner-heuristics.mjs",
+          "version": 21,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:39:02.384Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "d416e946d3b0",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":1.7,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-8b76c767",
+          "fileName": "planner-heuristics.mjs",
+          "version": 20,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:39:01.971Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "174be4c32249",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":1.55,\"ruleGuidedNormalization\":3}"
+        },
+        {
+          "id": "snap-0eaa4dc4",
+          "fileName": "planner-heuristics.mjs",
+          "version": 19,
+          "reason": "Adaptive weight update after ruleGuidedNormalization (success)",
+          "timestamp": "2026-12-11T14:39:01.922Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "2202eed6f725",
+          "diffSummary": "Updated STRATEGY_WEIGHTS -> {\"reuseExistingConstituent\":1.4,\"morphologicalComposition\":1.15,\"defensiveFallbackSynthesis\":1.55,\"ruleGuidedNormalization\":3}"
+        },
         {
           "id": "snap-9b4e7b85",
           "fileName": "planner-heuristics.mjs",
@@ -225,9 +445,64 @@
     },
     "learned-rules.mjs": {
       "ontologicalAddress": "sst://mu-scope/ki:learned-rules.is-ik-ul/e01@7da09c",
-      "version": 6,
-      "lastModified": "2026-12-11T14:12:45.794Z",
+      "version": 11,
+      "lastModified": "2026-12-11T14:54:35.718Z",
       "snapshots": [
+        {
+          "id": "snap-0692b0f9",
+          "fileName": "learned-rules.mjs",
+          "version": 11,
+          "reason": "Compiled 8 active symbolic rule(s) into operational evaluator",
+          "timestamp": "2026-12-11T14:54:35.718Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "341bb40e0b5a",
+          "diffSummary": "Active rules: normalize-amount-cents, alias-sensor-id, alias-latency-ms, guard-anomaly-latency-ms, normalize-payout-cents, coerce-numeric-duration-ms, alias-event-code, alias-duration-ms"
+        },
+        {
+          "id": "snap-ac9f4f29",
+          "fileName": "learned-rules.mjs",
+          "version": 10,
+          "reason": "Compiled 8 active symbolic rule(s) into operational evaluator",
+          "timestamp": "2026-12-11T14:47:30.476Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "37a6160907d7",
+          "diffSummary": "Active rules: normalize-amount-cents, alias-sensor-id, alias-latency-ms, guard-anomaly-latency-ms, normalize-payout-cents, coerce-numeric-duration-ms, alias-event-code, alias-duration-ms"
+        },
+        {
+          "id": "snap-aff9f74e",
+          "fileName": "learned-rules.mjs",
+          "version": 9,
+          "reason": "Compiled 8 active symbolic rule(s) into operational evaluator",
+          "timestamp": "2026-12-11T14:46:59.145Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "3c936ab1f769",
+          "diffSummary": "Active rules: normalize-amount-cents, alias-sensor-id, alias-latency-ms, guard-anomaly-latency-ms, normalize-payout-cents, coerce-numeric-duration-ms, alias-event-code, alias-duration-ms"
+        },
+        {
+          "id": "snap-82f38c20",
+          "fileName": "learned-rules.mjs",
+          "version": 8,
+          "reason": "Compiled 8 active symbolic rule(s) into operational evaluator",
+          "timestamp": "2026-12-11T14:46:46.547Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "7878f0e065b0",
+          "diffSummary": "Active rules: normalize-amount-cents, alias-sensor-id, alias-latency-ms, guard-anomaly-latency-ms, normalize-payout-cents, coerce-numeric-duration-ms, alias-event-code, alias-duration-ms"
+        },
+        {
+          "id": "snap-13f78994",
+          "fileName": "learned-rules.mjs",
+          "version": 7,
+          "reason": "Compiled 8 active symbolic rule(s) into operational evaluator",
+          "timestamp": "2026-12-11T14:39:02.095Z",
+          "testsPassed": true,
+          "rolledBack": false,
+          "codeHash": "b1bb948e9214",
+          "diffSummary": "Active rules: normalize-amount-cents, alias-sensor-id, alias-latency-ms, guard-anomaly-latency-ms, normalize-payout-cents, coerce-numeric-duration-ms, alias-event-code, alias-duration-ms"
+        },
         {
           "id": "snap-e42f6d4f",
           "fileName": "learned-rules.mjs",

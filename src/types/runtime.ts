@@ -320,3 +320,150 @@ export interface ResonanceLinkDoc {
   sharedPrimitive: PrimitiveId;
   createdAt?: unknown;
 }
+
+export type HostInterfaceView = 'os' | 'bodygraph' | 'notebook';
+
+export interface HostSettings {
+  activeInterfaceView: HostInterfaceView;
+  baseConvention: '5-base' | '6-base';
+  houseSideMode: '12-house' | '8-house';
+  timeGateEnforced: boolean;
+  updatedAt: string;
+}
+
+export interface PhaseSpaceTransition {
+  seq: number;
+  timestamp: string;
+  kind: 'enter' | 'step' | 'checkpoint' | 'unload' | 'reconstruct' | 'exit';
+  fromCoordinates: string;
+  toCoordinates: string;
+  summary: string;
+}
+
+export interface PhaseSpaceNode {
+  id: string;
+  name: string;
+  parentSpaceId: string | null;
+  childSpaceIds: string[];
+  enclosingContext: {
+    outerDimension: 'Movement' | 'Evolution' | 'Being' | 'Design' | 'Space';
+    innerDimension: 'Movement' | 'Evolution' | 'Being' | 'Design' | 'Space';
+    orderedIntersectionKey: string;
+    creisselsAnchorSlot: number;
+    ownerIdentity: string;
+    preservedInvariants: string[];
+  };
+  currentPosition: {
+    stage: 'Movement' | 'Evolution' | 'Being' | 'Design' | 'Space';
+    tick: number;
+    coordinateKey: string;
+    vector5d: [number, number, number, number, number];
+  };
+  residentAppId: string | null;
+  status: 'active' | 'nested-paused' | 'unloaded-checkpointed';
+  transitions: PhaseSpaceTransition[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LinuxProcMemory {
+  rssBytes: number;
+  heapTotalBytes: number;
+  heapUsedBytes: number;
+  externalBytes: number;
+  arrayBuffersBytes: number;
+  procVmRssBytes: number | null;
+  procVmHwmBytes: number | null;
+  runtimeStoreDiskBytes: number;
+  activeResidentBuffersBytes: number;
+  symbolicRuntimeBytes: number;
+  standaloneSymbolicRssBytes: number | null;
+  viteDevMiddlewareActive: boolean;
+  effectiveHostBytes: number;
+  ceilingBytes: number;
+  headroomBytes: number;
+  utilizationPct: number;
+  within256MbHostCeiling: boolean;
+  measuredAt: string;
+}
+
+export interface MemoryTelemetrySnapshots {
+  baseline: LinuxProcMemory;
+  peak: LinuxProcMemory;
+  current: LinuxProcMemory;
+  afterClose: LinuxProcMemory | null;
+  afterReopen: LinuxProcMemory | null;
+  evictionCount: number;
+  rejectedAdmissionCount: number;
+  loadedInMemoryAppsCount: number;
+}
+
+export interface ResidentRecord {
+  id: string;
+  name: string;
+  category: 'resident-program' | 'lab-notebook' | 'host-workbench' | 'portal';
+  phaseSpaceId: string;
+  ontologicalAddress: string;
+  status: 'open' | 'closed' | 'recovered-from-checkpoint';
+  inMemoryResident: boolean;
+  sharedData: Record<string, unknown>;
+  savedViews: Record<
+    string,
+    {
+      viewId: string;
+      label: string;
+      scrollOffset: number;
+      filterKey: string;
+      savedAt: string;
+    }
+  >;
+  activeBufferBytes: number;
+  openTempHandles: string[];
+  checkpointVersion: number;
+  lastCheckpointAt: string | null;
+  lastCheckpointHash: string | null;
+  lastInterruptedRecoveryNote: string | null;
+  history: Array<{
+    action: 'open' | 'mutate' | 'checkpoint' | 'interrupted-checkpoint' | 'close' | 'reopen';
+    timestamp: string;
+    detail: string;
+    memoryRssBytes: number;
+  }>;
+}
+
+export interface PlanetaryActivation {
+  body: string;
+  gate: number;
+  line: number;
+  color: number;
+  tone: number;
+  base: number;
+  zodiacSign: string;
+  hexagramName: string;
+}
+
+export interface ChartTransitSnapshot {
+  timestamp: string;
+  personalityGates: PlanetaryActivation[];
+  designGates: PlanetaryActivation[];
+  gateProvenance: Record<number, 0 | 1 | 2 | 3>;
+  activeChannels: Array<{ a: number; b: number; centerA: string; centerB: string }>;
+  definedCenters: string[];
+  coherenceScore: number;
+  waveform64: number[];
+}
+
+export interface ResonanceTimeGateStatus {
+  authIdentity: string;
+  authSatisfied: boolean;
+  timeGateEnforced: boolean;
+  currentTransitSunGate: number;
+  currentTransitEarthGate: number;
+  transitCoherence: number;
+  harmonicMatchesCount: number;
+  accessGrantedByResonance: boolean;
+  gateReason: string;
+  targetAppId: string;
+  candidateThresholdNote: string;
+}
+

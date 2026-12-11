@@ -29,23 +29,23 @@ export default class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
-          <div className="max-w-lg w-full bg-slate-900 border border-rose-800/70 rounded-lg p-6 space-y-4">
-            <h2 className="text-lg font-semibold text-slate-100">
+        <div className="min-h-screen bg-[#07060B] flex items-center justify-center p-6">
+          <div className="max-w-lg w-full bg-[#0F0C16] border border-rose-800/70 rounded-lg p-6 space-y-4">
+            <h2 className="text-lg font-semibold text-[#F3EEF9]">
               Runtime Protection Notice
             </h2>
-            <p className="text-sm text-slate-300">
+            <p className="text-sm text-[#B8A8CF]">
               An operation was halted to protect data integrity or permissions.
             </p>
-            <pre className="p-3 text-xs font-mono bg-slate-950 text-slate-200 border border-slate-800 rounded-md overflow-x-auto max-h-48">
+            <pre className="p-3 text-xs font-mono bg-[#09070F] text-[#F3EEF9] border border-[#2D2240] rounded-md overflow-x-auto max-h-48">
               {this.state.message}
             </pre>
             <button
               type="button"
               onClick={() => this.setState({ hasError: false, message: '' })}
-              className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 rounded-md"
+              className="px-4 py-2 text-xs font-medium text-[#F3EEF9] bg-[#7B2CBF] hover:bg-[#9D4EDD] rounded-md"
             >
-              Return to Network
+              Return to Host OS
             </button>
           </div>
         </div>

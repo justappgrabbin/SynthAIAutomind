@@ -15,7 +15,9 @@ import type { HypergraphStore } from './hypergraph.ts';
 import { BUILTIN_INCOMPLETE_SCAFFOLDS, ProjectIngestor } from './ingestor.ts';
 import type { SymbolicRuleLearner } from './learner.ts';
 import { parseOntologicalAddress } from './morphology.ts';
+import type { NestedPhaseSpaceManager } from './phaseSpace.ts';
 import type { ResidencyManager } from './residency.ts';
+import { evaluateResonanceTimeGate } from './resonanceEngine.ts';
 import type { RuntimeMounter } from './runtimeMounter.ts';
 import type { SelfLogicManager } from './selfEditor.ts';
 import { HYPERGRAPH_FILE, SELF_LOGIC_DIR, resolveConfinedPath } from './storage.ts';
@@ -29,6 +31,7 @@ export class EvolutionEngine {
   private ingestor: ProjectIngestor;
   private mounter: RuntimeMounter;
   private residency?: ResidencyManager;
+  private phaseSpaces?: NestedPhaseSpaceManager;
   private autoEvolveTimer: ReturnType<typeof setInterval> | null = null;
   private autoEvolveEnabled = false;
 
@@ -40,6 +43,7 @@ export class EvolutionEngine {
     ingestor: ProjectIngestor;
     mounter: RuntimeMounter;
     residency?: ResidencyManager;
+    phaseSpaces?: NestedPhaseSpaceManager;
   }) {
     this.hypergraph = deps.hypergraph;
     this.selfLogic = deps.selfLogic;
@@ -48,6 +52,7 @@ export class EvolutionEngine {
     this.ingestor = deps.ingestor;
     this.mounter = deps.mounter;
     this.residency = deps.residency;
+    this.phaseSpaces = deps.phaseSpaces;
   }
 
   isAutoEvolveEnabled(): boolean {
@@ -565,6 +570,137 @@ export class EvolutionEngine {
           rejectedAdmissionCount: reopenRes.telemetry.rejectedAdmissionCount,
           overBudgetAdmissionAllowed: overBudget.allowed,
           recoveryStatus: reopenRes.resident.status,
+        },
+      });
+    }
+
+    // Probe 17 (Section 13): BigInt Capacity (12H/8H), DMS Wheel & King Wen <-> FuXi Coherence
+    {
+      const t0 = Date.now();
+      const mathReport = runMovementMathVerificationSuite();
+      const gas12 = resolveComputationalGasAddress({
+        name: 'section13-12h-probe',
+        content: 'native-host-section13-verification',
+        houseSideMode: '12-house',
+        baseConvention: '6-base',
+      });
+      const gas8 = resolveComputationalGasAddress({
+        name: 'section13-8h-probe',
+        content: 'native-host-section13-verification',
+        houseSideMode: '8-house',
+        baseConvention: '5-base',
+      });
+
+      probes.push({
+        id: 'section13-bigint-dms-grammar',
+        criterion: '17. Section 13: BigInt Lazy Coordinate Spine, DMS 360° Wheel & Dual Grammar',
+        passed:
+          mathReport.breakdown.section13BigIntRoundTripPassed &&
+          mathReport.breakdown.dms360WheelIdentityPassed &&
+          gas12.address.houseSideMode === '12-house' &&
+          gas8.address.houseSideMode === '8-house' &&
+          gas12.grammar12SlotSentence.includes('Yijing['),
+        durationMs: Date.now() - t0,
+        summary: `Verified exact BigInt 12H (${mathReport.section13Stats.capacity12House}) & 8H (${mathReport.section13Stats.capacity8House}) capacities, 64×5°37′30″ = 1,296,000″ wheel, and 12-slot grammar`,
+        evidence: {
+          section13Stats: mathReport.section13Stats,
+          lazyBigInt12House: gas12.lazyBigInt12House,
+          lazyBigInt8House: gas8.lazyBigInt8House,
+          grammarSample: gas12.grammar12SlotSentence,
+        },
+      });
+    }
+
+    // Probe 18 (Section 11–12): Nested Phase Spaces & 5-Stage Sequential Transform Preserving Parent Context
+    if (this.phaseSpaces) {
+      const t0 = Date.now();
+      const entered = this.phaseSpaces.enterNestedPhaseSpace({
+        spaceId: 'sst-resonance-net',
+        stepNote: 'Acceptance check: enter Resonance Network inside sst-root preserving invariants',
+      });
+      const enteredChild = this.phaseSpaces.enterNestedPhaseSpace({
+        spaceId: 'sst-resonance-sub-audit',
+        stepNote: 'Sub-phase transition inside Resonance Network',
+      });
+      // Return focus cleanly to sst-os
+      this.phaseSpaces.enterNestedPhaseSpace({ spaceId: 'sst-os' });
+
+      probes.push({
+        id: 'nested-phase-spaces-context',
+        criterion: '18. Nested Phase Spaces: 5-Stage Transform & Enclosing Context Preservation',
+        passed:
+          entered.ok &&
+          enteredChild.ok &&
+          entered.parentContextPreserved &&
+          enteredChild.parentContextPreserved &&
+          enteredChild.lineageChain[0] === 'sst-root' &&
+          enteredChild.space.transitions.length > 0,
+        durationMs: Date.now() - t0,
+        summary: `Verified Space(Design(Being(Evolution(Movement(state))))) transition across ${enteredChild.lineageChain.join(' -> ')} preserving parent context`,
+        evidence: {
+          lineageChain: enteredChild.lineageChain,
+          enclosingContext: enteredChild.space.enclosingContext,
+          coordinateKey: enteredChild.space.currentPosition.coordinateKey,
+        },
+      });
+    }
+
+    // Probe 19 (Section 12): True Resident App RAM Unload, Dynamic Reconstruction & Time-Gating vs Auth Separation
+    if (this.residency) {
+      const t0 = Date.now();
+      const openApp = this.residency.executeLifecycleStep({
+        residentId: 'res-resonance-network',
+        action: 'open',
+      });
+      const loadedBefore = this.residency.isResidentLoadedInMemory('res-resonance-network');
+      const closeApp = this.residency.executeLifecycleStep({
+        residentId: 'res-resonance-network',
+        action: 'close',
+      });
+      const loadedAfterClose = this.residency.isResidentLoadedInMemory('res-resonance-network');
+      const reopenApp = this.residency.executeLifecycleStep({
+        residentId: 'res-resonance-network',
+        action: 'reopen',
+      });
+      const loadedAfterReopen = this.residency.isResidentLoadedInMemory('res-resonance-network');
+
+      const guestGate = evaluateResonanceTimeGate({
+        authIdentity: 'guest',
+        userGates: [41, 30, 16],
+        targetAppId: 'res-resonance-network',
+        timeGateEnforced: true,
+      });
+      const strictUnmatched = evaluateResonanceTimeGate({
+        authIdentity: 'creator-verified',
+        userGates: [],
+        targetAppId: 'res-resonance-network',
+        timeGateEnforced: true,
+        at: new Date('2026-12-11T00:00:00Z'),
+      });
+
+      probes.push({
+        id: 'resident-app-unload-and-time-gate',
+        criterion: '19. Resident App Unload/Reconstruct + Time-Gate Separation from Auth',
+        passed:
+          openApp.ok &&
+          loadedBefore &&
+          closeApp.ok &&
+          !loadedAfterClose &&
+          !closeApp.resident.inMemoryResident &&
+          reopenApp.ok &&
+          loadedAfterReopen &&
+          reopenApp.resident.inMemoryResident &&
+          guestGate.authSatisfied === false &&
+          strictUnmatched.authSatisfied === true,
+        durationMs: Date.now() - t0,
+        summary: `Verified true in-memory unload/reconstruct on Resonance Network and orthogonal Auth (${guestGate.authSatisfied} vs ${strictUnmatched.authSatisfied}) vs Resonance Time-Gate`,
+        evidence: {
+          loadedBefore,
+          loadedAfterClose,
+          loadedAfterReopen,
+          evictionCount: reopenApp.telemetry.evictionCount,
+          guestTimeGate: guestGate,
+          authTimeGate: strictUnmatched,
         },
       });
     }

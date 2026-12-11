@@ -6,6 +6,17 @@ import { RUNTIME_ROOT, atomicWriteFile, resolveConfinedPath, sha256Short } from 
 export const MEMORY_CEILING_MB = 256;
 export const MEMORY_CEILING_BYTES = MEMORY_CEILING_MB * 1024 * 1024; // 268,435,456 bytes
 export const RESIDENTS_DIR = path.resolve(RUNTIME_ROOT, 'residents');
+export const HOST_SETTINGS_FILE = resolveConfinedPath(RUNTIME_ROOT, 'host-settings.json');
+
+export type HostInterfaceView = 'os' | 'bodygraph' | 'notebook';
+
+export interface HostSettings {
+  activeInterfaceView: HostInterfaceView;
+  baseConvention: '5-base' | '6-base';
+  houseSideMode: '12-house' | '8-house';
+  timeGateEnforced: boolean;
+  updatedAt: string;
+}
 
 export interface LinuxProcMemory {
   rssBytes: number;
@@ -36,6 +47,7 @@ export interface MemoryTelemetrySnapshots {
   afterReopen: LinuxProcMemory | null;
   evictionCount: number;
   rejectedAdmissionCount: number;
+  loadedInMemoryAppsCount: number;
 }
 
 export interface ResidentSavedView {
@@ -49,8 +61,11 @@ export interface ResidentSavedView {
 export interface ResidentRecord {
   id: string;
   name: string;
+  category: 'resident-program' | 'lab-notebook' | 'host-workbench' | 'portal';
+  phaseSpaceId: string;
   ontologicalAddress: string;
   status: 'open' | 'closed' | 'recovered-from-checkpoint';
+  inMemoryResident: boolean;
   sharedData: Record<string, unknown>;
   savedViews: Record<string, ResidentSavedView>;
   activeBufferBytes: number;
@@ -65,6 +80,14 @@ export interface ResidentRecord {
     detail: string;
     memoryRssBytes: number;
   }>;
+}
+
+interface LoadedResidentModuleHandle {
+  residentId: string;
+  phaseSpaceId: string;
+  loadedAt: string;
+  runtimeModuleCache: Record<string, unknown>;
+  heapScratchBuffer: Buffer;
 }
 
 function readProcStatusKb(field: 'VmRSS' | 'VmHWM'): number | null {
@@ -96,11 +119,6 @@ function measureDirBytes(dir: string): number {
   return total;
 }
 
-/**
- * Measures real Linux RSS of the native AutoMind symbolic host (Express + all symbolic engines,
- * zero Vite dev bundler/HMR) in a fresh subprocess so the 256 MB target is tested empirically
- * without Vite dev middleware distortion, while process.memoryUsage().rss still reports dev RSS honestly.
- */
 export function probeStandaloneSymbolicHostRss(): number | null {
   try {
     const script = `
@@ -112,6 +130,7 @@ export function probeStandaloneSymbolicHostRss(): number | null {
       import { SymbolicSynthesizer } from './server/symbolic/synthesizer.ts';
       import { ProjectIngestor } from './server/symbolic/ingestor.ts';
       import { RuntimeMounter } from './server/symbolic/runtimeMounter.ts';
+      import { NestedPhaseSpaceManager } from './server/symbolic/phaseSpace.ts';
       import { runMovementMathVerificationSuite } from './server/symbolic/dimensional.ts';
       const hg = new HypergraphStore();
       const sl = new SelfLogicManager(hg);
@@ -119,6 +138,7 @@ export function probeStandaloneSymbolicHostRss(): number | null {
       new SymbolicSynthesizer(hg, sl);
       new ProjectIngestor(hg);
       new RuntimeMounter(hg, sl);
+      new NestedPhaseSpaceManager();
       express();
       runMovementMathVerificationSuite();
       const raw = fs.readFileSync('/proc/self/status', 'utf8');
@@ -135,7 +155,7 @@ export function probeStandaloneSymbolicHostRss(): number | null {
       if (Number.isFinite(val) && val > 0) return val;
     }
   } catch {
-    // Fallback null if subprocess measurement fails
+    // Fallback null
   }
   return null;
 }
@@ -151,12 +171,9 @@ export function measureLinuxMemorySnapshot(
   const rssBytes = procVmRssBytes ?? mem.rss;
   const viteDevMiddlewareActive = process.env.NODE_ENV !== 'production';
 
-  // Symbolic heap/external/buffers + store bytes in-process
   const symbolicRuntimeBytes =
     mem.heapUsed + mem.external + activeResidentBuffersBytes + runtimeStoreDiskBytes;
 
-  // In production (no Vite dev bundler), effectiveHostBytes is actual process RSS.
-  // In dev mode (with Vite bundler sharing this PID), use the standalone measured symbolic host RSS + active resident buffers if available, while still reporting full dev process RSS alongside it.
   const effectiveHostBytes = viteDevMiddlewareActive
     ? (standaloneSymbolicRssBytes ?? symbolicRuntimeBytes) + activeResidentBuffersBytes
     : rssBytes + activeResidentBuffersBytes;
@@ -188,8 +205,9 @@ export function measureLinuxMemorySnapshot(
 
 export class ResidencyManager {
   private residents: Map<string, ResidentRecord> = new Map();
-  private transientBuffers: Map<string, Buffer> = new Map();
+  private loadedModules: Map<string, LoadedResidentModuleHandle> = new Map();
   private indexFile: string;
+  private settings: HostSettings;
   private standaloneHostRssBytes: number | null = null;
   private baseline: LinuxProcMemory;
   private peak: LinuxProcMemory;
@@ -203,69 +221,195 @@ export class ResidencyManager {
       fs.mkdirSync(RESIDENTS_DIR, { recursive: true });
     }
     this.indexFile = resolveConfinedPath(RESIDENTS_DIR, '_residents.json');
-    this.load();
+    this.settings = this.loadSettings();
+    this.loadResidents();
     if (process.env.NODE_ENV !== 'production') {
       this.standaloneHostRssBytes = probeStandaloneSymbolicHostRss();
     }
     this.baseline = measureLinuxMemorySnapshot(0, this.standaloneHostRssBytes);
     this.peak = this.baseline;
-    if (this.residents.size === 0) {
-      this.ensureDefaultResident();
+    this.ensureStandardResidents();
+  }
+
+  private loadSettings(): HostSettings {
+    if (fs.existsSync(HOST_SETTINGS_FILE)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(HOST_SETTINGS_FILE, 'utf8')) as Partial<HostSettings>;
+        return {
+          activeInterfaceView:
+            parsed.activeInterfaceView === 'bodygraph' || parsed.activeInterfaceView === 'notebook'
+              ? parsed.activeInterfaceView
+              : 'os',
+          baseConvention: parsed.baseConvention === '5-base' ? '5-base' : '6-base',
+          houseSideMode: parsed.houseSideMode === '8-house' ? '8-house' : '12-house',
+          timeGateEnforced: Boolean(parsed.timeGateEnforced ?? false),
+          updatedAt: parsed.updatedAt ?? new Date().toISOString(),
+        };
+      } catch {
+        // Fallback default
+      }
     }
-  }
-
-  private ensureDefaultResident(): void {
-    const id = 'res-notebook-core';
-    const record: ResidentRecord = {
-      id,
-      name: 'Dimensional Research Notebook',
-      ontologicalAddress: 'sst://pa-mount/ki:dimensional-notebook.ik-il/e01@res001',
-      status: 'closed',
-      sharedData: {
-        activeThesis: 'Black Book 5x5 + Creissels 10-slot verbal template',
-        notes: [
-          'Solar Plexus (-4), Throat (0), G Center (+5) anchored; remaining 6 centers unresolved.',
-        ],
-        entryCount: 1,
-      },
-      savedViews: {
-        default: {
-          viewId: 'default',
-          label: 'Primary Research View',
-          scrollOffset: 0,
-          filterKey: 'accepted-laws',
-          savedAt: new Date().toISOString(),
-        },
-      },
-      activeBufferBytes: 0,
-      openTempHandles: [],
-      checkpointVersion: 1,
-      lastCheckpointAt: new Date().toISOString(),
-      lastCheckpointHash: sha256Short('res-notebook-core:init', 12),
-      lastInterruptedRecoveryNote: null,
-      history: [
-        {
-          action: 'checkpoint',
-          timestamp: new Date().toISOString(),
-          detail: 'Initial resident checkpoint persisted cleanly',
-          memoryRssBytes: this.baseline.effectiveHostBytes,
-        },
-      ],
+    const defaults: HostSettings = {
+      activeInterfaceView: 'os',
+      baseConvention: '6-base',
+      houseSideMode: '12-house',
+      timeGateEnforced: false,
+      updatedAt: new Date().toISOString(),
     };
-    this.residents.set(id, record);
-    this.saveResidentCheckpoint(record);
-    this.saveIndex();
+    atomicWriteFile(HOST_SETTINGS_FILE, JSON.stringify(defaults, null, 2));
+    return defaults;
   }
 
-  private load(): void {
+  getSettings(): HostSettings {
+    return this.settings;
+  }
+
+  updateSettings(patch: Partial<Omit<HostSettings, 'updatedAt'>>): HostSettings {
+    this.settings = {
+      activeInterfaceView:
+        patch.activeInterfaceView === 'os' ||
+        patch.activeInterfaceView === 'bodygraph' ||
+        patch.activeInterfaceView === 'notebook'
+          ? patch.activeInterfaceView
+          : this.settings.activeInterfaceView,
+      baseConvention:
+        patch.baseConvention === '5-base' || patch.baseConvention === '6-base'
+          ? patch.baseConvention
+          : this.settings.baseConvention,
+      houseSideMode:
+        patch.houseSideMode === '8-house' || patch.houseSideMode === '12-house'
+          ? patch.houseSideMode
+          : this.settings.houseSideMode,
+      timeGateEnforced:
+        typeof patch.timeGateEnforced === 'boolean'
+          ? patch.timeGateEnforced
+          : this.settings.timeGateEnforced,
+      updatedAt: new Date().toISOString(),
+    };
+    atomicWriteFile(HOST_SETTINGS_FILE, JSON.stringify(this.settings, null, 2));
+    return this.settings;
+  }
+
+  private ensureStandardResidents(): void {
+    const specs: Array<{
+      id: string;
+      name: string;
+      category: ResidentRecord['category'];
+      phaseSpaceId: string;
+      address: string;
+      activeThesis: string;
+      note: string;
+    }> = [
+      {
+        id: 'res-notebook-core',
+        name: 'Dimensional Research Notebook',
+        category: 'lab-notebook',
+        phaseSpaceId: 'sst-notebook',
+        address: 'sst://pa-mount/ki:dimensional-notebook.ik-il/e01@res001',
+        activeThesis: 'Black Book 5x5 + Creissels 10-slot verbal template',
+        note: 'Solar Plexus (-4), Throat (0), G Center (+5) anchored; remaining 6 centers unresolved.',
+      },
+      {
+        id: 'res-resonance-network',
+        name: 'Resonance Network (Resident Social App)',
+        category: 'resident-program',
+        phaseSpaceId: 'sst-resonance-net',
+        address: 'sst://ku-flow/ba:resonance-network.an-is/e01@app002',
+        activeThesis: '13x2 planetary activations + time-gated harmonic creator mesh',
+        note: 'Mounted inside AutoMind OS; unloads completely from RAM when closed without losing creator position state.',
+      },
+      {
+        id: 'res-bodygraph-bench',
+        name: 'BodyGraph Gaming Console',
+        category: 'host-workbench',
+        phaseSpaceId: 'sst-bodygraph',
+        address: 'sst://pa-mount/ki:bodygraph-console.ik-an/e01@app003',
+        activeThesis: '64-gate geometric positional navigation & live transit coupling',
+        note: 'Same computer view selected via Settings -> BodyGraph.',
+      },
+      {
+        id: 'res-indiverse-portal',
+        name: 'YOU-N-I-VERSE Portal Foundation',
+        category: 'portal',
+        phaseSpaceId: 'sst-indiverse',
+        address: 'sst://mu-scope/ba:you-n-i-verse.il-is/e01@app004',
+        activeThesis: 'Federated resonance mesh sharing nested Semantic SpaceTime anchors',
+        note: 'Target world runtime layered onto verified AutoMind Linux container.',
+      },
+    ];
+
+    let changed = false;
+    for (const s of specs) {
+      if (!this.residents.has(s.id)) {
+        const record: ResidentRecord = {
+          id: s.id,
+          name: s.name,
+          category: s.category,
+          phaseSpaceId: s.phaseSpaceId,
+          ontologicalAddress: s.address,
+          status: s.id === 'res-resonance-network' ? 'open' : 'closed',
+          inMemoryResident: s.id === 'res-resonance-network',
+          sharedData: {
+            activeThesis: s.activeThesis,
+            notes: [s.note],
+            entryCount: 1,
+          },
+          savedViews: {
+            default: {
+              viewId: 'default',
+              label: `${s.name} Primary View`,
+              scrollOffset: 0,
+              filterKey: 'accepted-laws',
+              savedAt: new Date().toISOString(),
+            },
+          },
+          activeBufferBytes: s.id === 'res-resonance-network' ? 131072 : 0,
+          openTempHandles: [],
+          checkpointVersion: 1,
+          lastCheckpointAt: new Date().toISOString(),
+          lastCheckpointHash: sha256Short(`${s.id}:init`, 12),
+          lastInterruptedRecoveryNote: null,
+          history: [
+            {
+              action: 'checkpoint',
+              timestamp: new Date().toISOString(),
+              detail: 'Initial resident checkpoint persisted cleanly',
+              memoryRssBytes: this.baseline.effectiveHostBytes,
+            },
+          ],
+        };
+        if (record.inMemoryResident) {
+          this.loadedModules.set(record.id, {
+            residentId: record.id,
+            phaseSpaceId: record.phaseSpaceId,
+            loadedAt: new Date().toISOString(),
+            runtimeModuleCache: { initialized: true, entries: record.sharedData },
+            heapScratchBuffer: Buffer.alloc(131072, 0x1b),
+          });
+        }
+        this.residents.set(s.id, record);
+        this.saveResidentCheckpoint(record);
+        changed = true;
+      }
+    }
+    if (changed) this.saveIndex();
+  }
+
+  private loadResidents(): void {
     if (fs.existsSync(this.indexFile)) {
       try {
         const list = JSON.parse(fs.readFileSync(this.indexFile, 'utf8')) as ResidentRecord[];
         for (const r of list) {
+          // On cold server boot, nothing starts loaded until opened or reconstructed
+          r.inMemoryResident = false;
+          r.activeBufferBytes = 0;
+          if (r.status === 'open' || r.status === 'recovered-from-checkpoint') {
+            r.status = 'closed';
+          }
           this.residents.set(r.id, r);
         }
       } catch {
-        // Reconstruct cleanly if corrupted
+        // Reconstruct cleanly
       }
     }
   }
@@ -279,6 +423,8 @@ export class ResidencyManager {
     const payload = {
       id: record.id,
       name: record.name,
+      category: record.category,
+      phaseSpaceId: record.phaseSpaceId,
       ontologicalAddress: record.ontologicalAddress,
       checkpointVersion: record.checkpointVersion,
       sharedData: record.sharedData,
@@ -296,10 +442,14 @@ export class ResidencyManager {
 
   private activeReservedBufferBytes(): number {
     let total = 0;
-    for (const buf of this.transientBuffers.values()) {
-      total += buf.byteLength;
+    for (const handle of this.loadedModules.values()) {
+      total += handle.heapScratchBuffer.byteLength;
     }
     return total;
+  }
+
+  isResidentLoadedInMemory(residentId: string): boolean {
+    return this.loadedModules.has(residentId);
   }
 
   getMemoryTelemetry(refreshStandaloneProbe = false): MemoryTelemetrySnapshots {
@@ -319,6 +469,7 @@ export class ResidencyManager {
       afterReopen: this.afterReopen,
       evictionCount: this.evictionCount,
       rejectedAdmissionCount: this.rejectedAdmissionCount,
+      loadedInMemoryAppsCount: this.loadedModules.size,
     };
   }
 
@@ -350,7 +501,7 @@ export class ResidencyManager {
   }
 
   listResidents(): ResidentRecord[] {
-    return Array.from(this.residents.values());
+    return Array.from(this.residents.values()).map((r) => structuredClone(r));
   }
 
   executeLifecycleStep(params: {
@@ -385,30 +536,41 @@ export class ResidencyManager {
         };
       }
       const buf = Buffer.alloc(allocBytes, 0x2a);
-      this.transientBuffers.set(resident.id, buf);
+      this.loadedModules.set(resident.id, {
+        residentId: resident.id,
+        phaseSpaceId: resident.phaseSpaceId,
+        loadedAt: new Date().toISOString(),
+        runtimeModuleCache: {
+          residentId: resident.id,
+          sharedSnapshot: structuredClone(resident.sharedData),
+          viewsSnapshot: structuredClone(resident.savedViews),
+        },
+        heapScratchBuffer: buf,
+      });
       const tmpHandle = resolveConfinedPath(RESIDENTS_DIR, `${resident.id}.active-work.tmp`);
       fs.writeFileSync(tmpHandle, `open:${Date.now()}\n`, 'utf8');
       resident.status = 'open';
+      resident.inMemoryResident = true;
       resident.activeBufferBytes = allocBytes;
       resident.openTempHandles = [tmpHandle];
       const snap = this.getMemoryTelemetry();
       resident.history.unshift({
         action: 'open',
         timestamp: new Date().toISOString(),
-        detail: `Opened resident & allocated ${Math.round(allocBytes / 1024)} KiB working buffer + temp handle`,
+        detail: `Loaded in-memory module cache & ${Math.round(allocBytes / 1024)} KiB working buffer + temp handle`,
         memoryRssBytes: snap.current.effectiveHostBytes,
       });
       this.saveIndex();
       return {
         ok: true,
-        resident,
+        resident: structuredClone(resident),
         telemetry: snap,
-        message: `Resident '${resident.name}' opened (${Math.round(allocBytes / 1024)} KiB buffer active)`,
+        message: `Loaded '${resident.name}' into RAM (${Math.round(allocBytes / 1024)} KiB active)`,
       };
     }
 
     if (params.action === 'mutate') {
-      if (resident.status === 'closed') {
+      if (!this.loadedModules.has(resident.id)) {
         this.executeLifecycleStep({ residentId: resident.id, action: 'open' });
       }
       const notes = Array.isArray(resident.sharedData.notes)
@@ -426,7 +588,7 @@ export class ResidencyManager {
         const viewId = params.viewUpdate.viewId || 'default';
         const existing = resident.savedViews[viewId] ?? {
           viewId,
-          label: 'Primary Research View',
+          label: `${resident.name} View`,
           scrollOffset: 0,
           filterKey: 'accepted-laws',
           savedAt: new Date().toISOString(),
@@ -437,19 +599,24 @@ export class ResidencyManager {
           savedAt: new Date().toISOString(),
         };
       }
+      const loaded = this.loadedModules.get(resident.id);
+      if (loaded) {
+        loaded.runtimeModuleCache.sharedSnapshot = structuredClone(resident.sharedData);
+        loaded.runtimeModuleCache.viewsSnapshot = structuredClone(resident.savedViews);
+      }
       const snap = this.getMemoryTelemetry();
       resident.history.unshift({
         action: 'mutate',
         timestamp: new Date().toISOString(),
-        detail: `Updated sharedData (${notes.length} entries) preserving separate savedViews`,
+        detail: `Mutated in-memory sharedData (${notes.length} entries) & savedViews`,
         memoryRssBytes: snap.current.effectiveHostBytes,
       });
       this.saveIndex();
       return {
         ok: true,
-        resident,
+        resident: structuredClone(resident),
         telemetry: snap,
-        message: `Mutated shared data & saved view independently in '${resident.name}'`,
+        message: `Updated '${resident.name}' state & view cleanly`,
       };
     }
 
@@ -473,7 +640,7 @@ export class ResidencyManager {
         ok: true,
         resident,
         telemetry: snap,
-        message: `Checkpointed v${resident.checkpointVersion} cleanly (${resident.lastCheckpointHash})`,
+        message: `Checkpointed v${resident.checkpointVersion} (${resident.lastCheckpointHash})`,
       };
     }
 
@@ -492,7 +659,7 @@ export class ResidencyManager {
       this.saveIndex();
       return {
         ok: true,
-        resident,
+        resident: structuredClone(resident),
         telemetry: snap,
         message: resident.lastInterruptedRecoveryNote,
       };
@@ -507,8 +674,13 @@ export class ResidencyManager {
       );
       this.saveResidentCheckpoint(resident);
 
-      const reclaimedBytes = this.transientBuffers.get(resident.id)?.byteLength ?? 0;
-      this.transientBuffers.delete(resident.id);
+      // True eviction: destroy in-memory module cache, runtime handle, buffer, and temp lock file
+      const loadedHandle = this.loadedModules.get(resident.id);
+      const reclaimedBytes = loadedHandle?.heapScratchBuffer.byteLength ?? 0;
+      if (loadedHandle) {
+        loadedHandle.runtimeModuleCache = {};
+        this.loadedModules.delete(resident.id);
+      }
       for (const h of resident.openTempHandles) {
         if (fs.existsSync(h)) {
           fs.unlinkSync(h);
@@ -516,35 +688,51 @@ export class ResidencyManager {
       }
       resident.openTempHandles = [];
       resident.activeBufferBytes = 0;
+      resident.inMemoryResident = false;
       resident.status = 'closed';
       if (reclaimedBytes > 0) {
         this.evictionCount += 1;
       }
 
-      const snapCurrent = measureLinuxMemorySnapshot(0, this.standaloneHostRssBytes);
+      const snapCurrent = measureLinuxMemorySnapshot(
+        this.activeReservedBufferBytes(),
+        this.standaloneHostRssBytes
+      );
       this.afterClose = snapCurrent;
       const telemetry = this.getMemoryTelemetry();
       resident.history.unshift({
         action: 'close',
         timestamp: new Date().toISOString(),
-        detail: `Closed & reclaimed ${Math.round(reclaimedBytes / 1024)} KiB working buffer + temp handles`,
+        detail: `Unloaded resident module cache from RAM & reclaimed ${Math.round(reclaimedBytes / 1024)} KiB buffer`,
         memoryRssBytes: snapCurrent.effectiveHostBytes,
       });
       this.saveIndex();
       return {
         ok: true,
-        resident,
+        resident: structuredClone(resident),
         telemetry,
-        message: `Closed '${resident.name}' and reclaimed ${Math.round(reclaimedBytes / 1024)} KiB buffer & temp handles`,
+        message: `Unloaded '${resident.name}' from RAM (${Math.round(reclaimedBytes / 1024)} KiB freed; checkpoint v${resident.checkpointVersion} retained on disk)`,
       };
     }
 
-    // action === 'reopen'
+    // action === 'reopen' (dynamic on-demand reconstruction from canonical checkpoint)
     const partialPath = resolveConfinedPath(RESIDENTS_DIR, `${resident.id}.checkpoint.partial.tmp`);
     let recoveredFromPartial = false;
     if (fs.existsSync(partialPath)) {
       fs.unlinkSync(partialPath);
       recoveredFromPartial = true;
+    }
+
+    const allocBytes = Math.min(2 * 1024 * 1024, Math.max(65536, params.requestedBufferBytes ?? 196608));
+    const admission = this.checkAdmission(allocBytes);
+    if (!admission.allowed) {
+      return {
+        ok: false,
+        resident,
+        telemetry: this.getMemoryTelemetry(),
+        admissionDenied: true,
+        message: admission.reason,
+      };
     }
 
     const ckptPath = resolveConfinedPath(RESIDENTS_DIR, `${resident.id}.checkpoint.json`);
@@ -559,7 +747,23 @@ export class ResidencyManager {
       resident.checkpointVersion = ckpt.checkpointVersion;
     }
 
+    const buf = Buffer.alloc(allocBytes, 0x3c);
+    this.loadedModules.set(resident.id, {
+      residentId: resident.id,
+      phaseSpaceId: resident.phaseSpaceId,
+      loadedAt: new Date().toISOString(),
+      runtimeModuleCache: {
+        reconstructedFromCheckpoint: true,
+        checkpointVersion: resident.checkpointVersion,
+        sharedSnapshot: structuredClone(resident.sharedData),
+        viewsSnapshot: structuredClone(resident.savedViews),
+      },
+      heapScratchBuffer: buf,
+    });
+    resident.inMemoryResident = true;
+    resident.activeBufferBytes = allocBytes;
     resident.status = recoveredFromPartial ? 'recovered-from-checkpoint' : 'open';
+
     const snapReopen = measureLinuxMemorySnapshot(
       this.activeReservedBufferBytes(),
       this.standaloneHostRssBytes
@@ -570,18 +774,18 @@ export class ResidencyManager {
       action: 'reopen',
       timestamp: new Date().toISOString(),
       detail: recoveredFromPartial
-        ? `Discarded corrupt partial tmp & restored intact checkpoint v${resident.checkpointVersion}`
-        : `Restored checkpoint v${resident.checkpointVersion} cleanly`,
+        ? `Discarded corrupt partial tmp & reconstructed in RAM from checkpoint v${resident.checkpointVersion}`
+        : `Reconstructed resident module cache from checkpoint v${resident.checkpointVersion}`,
       memoryRssBytes: snapReopen.effectiveHostBytes,
     });
     this.saveIndex();
     return {
       ok: true,
-      resident,
+      resident: structuredClone(resident),
       telemetry,
       message: recoveredFromPartial
-        ? `Recovered '${resident.name}' from partial checkpoint crash back to v${resident.checkpointVersion}`
-        : `Reopened '${resident.name}' from checkpoint v${resident.checkpointVersion}`,
+        ? `Reconstructed '${resident.name}' in RAM from checkpoint crash back to v${resident.checkpointVersion}`
+        : `Reconstructed '${resident.name}' on demand from checkpoint v${resident.checkpointVersion}`,
     };
   }
 }

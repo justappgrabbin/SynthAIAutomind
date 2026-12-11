@@ -1,4 +1,4 @@
-// Composed from hypergraph constituents: sst://pa-mount/ba:higher-order-telemetry-ratio.an/e02@d5d39b, sst://pa-mount/ba:higher-order-telemetry-ratio.an/e02@d6911e, sst://pa-mount/ba:higher-order-telemetry-ratio.an/e02@5210dc, sst://pa-mount/ba:evaluate-guarded-ratio-quotient.a/e02@a4244e
+// Composed from hypergraph constituents: sst://pa-mount/ba:higher-order-telemetry-ratio.an/e02@d5d39b, sst://pa-mount/ba:higher-order-telemetry-ratio.an/e02@d6911e, sst://pa-mount/ba:higher-order-telemetry-ratio.an/e02@5210dc, sst://pa-mount/ba:higher-order-telemetry-ratio.an/e02@5cb626
 export function execute(input: { items?: Array<{ sku?: string; price_cents?: number; price?: number; qty?: number }>; taxRate?: number }) {
   const items = Array.isArray(input?.items) ? input.items : [];
   const taxRate = Number.isFinite(Number(input?.taxRate)) ? Number(input?.taxRate) : 0.08;

@@ -199,55 +199,55 @@ export default function WorkspaceView({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       {/* KPI Summary Strip */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 bg-slate-900 border border-slate-800 rounded-lg divide-y lg:divide-y-0 lg:divide-x divide-slate-800">
-        <div className="p-5">
-          <div className="text-xs text-slate-400 font-medium">Registered Constituents</div>
-          <div className="mt-1.5 text-2xl font-semibold text-slate-100 font-mono tabular-nums">
+      <section className="grid grid-cols-2 lg:grid-cols-4 bg-[#0F0C16] border border-[#2D2240] rounded-2xl sm:rounded-lg divide-y lg:divide-y-0 lg:divide-x divide-[#2D2240]">
+        <div className="p-4 sm:p-5">
+          <div className="text-xs text-[#9E8BB8] font-medium">Registered Constituents</div>
+          <div className="mt-1.5 text-xl sm:text-2xl font-semibold text-[#F3EEF9] font-mono tabular-nums">
             {overview.constituents.length}
           </div>
-          <div className="mt-1 text-xs text-slate-400">
+          <div className="mt-1 text-xs text-[#9E8BB8]">
             Epoch {overview.epoch} · {overview.hyperedges.length} hyperedges
           </div>
         </div>
-        <div className="p-5">
-          <div className="text-xs text-slate-400 font-medium">Mounted Microservices</div>
-          <div className="mt-1.5 text-2xl font-semibold text-slate-100 font-mono tabular-nums">
+        <div className="p-4 sm:p-5">
+          <div className="text-xs text-[#9E8BB8] font-medium">Mounted Microservices</div>
+          <div className="mt-1.5 text-xl sm:text-2xl font-semibold text-[#F3EEF9] font-mono tabular-nums">
             {overview.mountedServices.length}
           </div>
-          <div className="mt-1 text-xs text-slate-400">
+          <div className="mt-1 text-xs text-[#9E8BB8]">
             Live Linux endpoints · {overview.ingestedProjects.length} ingested
           </div>
         </div>
-        <div className="p-5">
-          <div className="text-xs text-slate-400 font-medium">Active Symbolic Rules</div>
-          <div className="mt-1.5 text-2xl font-semibold text-slate-100 font-mono tabular-nums">
+        <div className="p-4 sm:p-5">
+          <div className="text-xs text-[#9E8BB8] font-medium">Active Symbolic Rules</div>
+          <div className="mt-1.5 text-xl sm:text-2xl font-semibold text-[#F3EEF9] font-mono tabular-nums">
             {overview.rules.filter((r) => r.active).length}
           </div>
-          <div className="mt-1 text-xs text-slate-400">
+          <div className="mt-1 text-xs text-[#9E8BB8]">
             Compiled into operational logic
           </div>
         </div>
-        <div className="p-5">
-          <div className="text-xs text-slate-400 font-medium">Evolution Cycles</div>
-          <div className="mt-1.5 text-2xl font-semibold text-slate-100 font-mono tabular-nums">
+        <div className="p-4 sm:p-5">
+          <div className="text-xs text-[#9E8BB8] font-medium">Evolution Cycles</div>
+          <div className="mt-1.5 text-xl sm:text-2xl font-semibold text-[#F3EEF9] font-mono tabular-nums">
             {overview.evolutionCyclesCompleted}
           </div>
-          <div className="mt-1 text-xs text-slate-400 font-mono tabular-nums">
+          <div className="mt-1 text-xs text-[#9E8BB8] font-mono tabular-nums">
             Zero LLM · {rssMb ? `${rssMb} / 256 MiB RSS` : 'Deterministic'}
           </div>
         </div>
       </section>
 
       {/* Main Split: Autonomous Goal Synthesizer + Trajectory */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-lg p-6 space-y-5">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+        <div className="lg:col-span-5 bg-[#0F0C16] border border-[#2D2240] rounded-2xl sm:rounded-lg p-4 sm:p-6 space-y-5 min-w-0">
           <div>
-            <h2 className="text-lg font-semibold text-slate-100">
+            <h2 className="text-lg font-semibold text-[#F3EEF9]">
               01. Autonomous Goal Planner
             </h2>
-            <p className="mt-1 text-sm text-slate-400 leading-relaxed">
+            <p className="mt-1 text-sm text-[#9E8BB8] leading-relaxed">
               Submit a computational objective. The planner resolves Bantu morphological affinities, synthesizes TypeScript modules deterministically, compiles via esbuild, and validates in an isolated subprocess.
             </p>
           </div>
@@ -261,7 +261,7 @@ export default function WorkspaceView({
                   setObjective(preset.objective);
                   setSimulateFailure(preset.simulateFailure);
                 }}
-                className="px-3 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-md transition-colors whitespace-nowrap shrink-0"
+                className="px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-medium bg-[#161221] hover:bg-[#221A33] text-[#E5DAF5] border border-[#2D2240] rounded-xl sm:rounded-md transition-colors whitespace-nowrap shrink-0"
               >
                 {preset.label}
               </button>
@@ -270,24 +270,24 @@ export default function WorkspaceView({
 
           <form onSubmit={handleRunPlan} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+              <label className="block text-xs font-medium text-[#B8A8CF] mb-1.5">
                 Construction Objective
               </label>
               <textarea
                 rows={3}
                 value={objective}
                 onChange={(e) => setObjective(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-slate-950 border border-slate-700 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-100 placeholder:text-slate-500"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09070F] border border-[#2D2240] rounded-xl sm:rounded-md focus:outline-none focus:ring-2 focus:ring-[#9D4EDD] focus:border-[#9D4EDD] text-[#F3EEF9] placeholder:text-[#7E6C99]"
                 placeholder="Describe target capability, inputs, and validation goal..."
               />
             </div>
 
-            <label className="flex items-center gap-2.5 text-sm text-slate-300 cursor-pointer select-none">
+            <label className="flex items-center gap-2.5 min-h-[44px] sm:min-h-0 text-sm text-[#B8A8CF] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={simulateFailure}
                 onChange={(e) => setSimulateFailure(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-600 bg-slate-950 text-blue-500 focus:ring-blue-500"
+                className="w-4 h-4 rounded border-[#3D2E54] bg-[#09070F] text-[#C77DFF] focus:ring-[#9D4EDD]"
               />
               <span>Inject initial constraint fault to verify autonomous recovery</span>
             </label>
@@ -295,7 +295,7 @@ export default function WorkspaceView({
             <button
               type="submit"
               disabled={planning}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-60 rounded-md transition-colors whitespace-nowrap shrink-0"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 min-h-[44px] sm:min-h-0 text-sm font-medium text-[#F3EEF9] bg-[#7B2CBF] hover:bg-[#9D4EDD] disabled:opacity-60 rounded-xl sm:rounded-md transition-colors whitespace-nowrap shrink-0"
             >
               {planning ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
               {planning ? 'Synthesizing & Validating...' : 'Synthesize and Mount'}
@@ -309,13 +309,13 @@ export default function WorkspaceView({
           )}
 
           {overview.unresolvedGoals.length > 0 && (
-            <div className="pt-4 border-t border-slate-800 space-y-2">
+            <div className="pt-4 border-t border-[#2D2240] space-y-2">
               <div className="text-xs font-semibold text-amber-400">
                 Preserved Unresolved Goals ({overview.unresolvedGoals.length})
               </div>
               {overview.unresolvedGoals.map((ug) => (
-                <div key={ug.id} className="text-xs text-slate-400 space-y-1">
-                  <div className="font-medium text-slate-200">“{ug.objective}”</div>
+                <div key={ug.id} className="text-xs text-[#9E8BB8] space-y-1">
+                  <div className="font-medium text-[#E5DAF5]">“{ug.objective}”</div>
                   <div>Missing: {ug.missingConstraints.join(' · ')}</div>
                 </div>
               ))}
@@ -323,14 +323,14 @@ export default function WorkspaceView({
           )}
         </div>
 
-        <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-lg p-6 space-y-5">
+        <div className="lg:col-span-7 bg-[#0F0C16] border border-[#2D2240] rounded-2xl sm:rounded-lg p-4 sm:p-6 space-y-5 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-100">
+            <div className="min-w-0">
+              <h2 className="text-lg font-semibold text-[#F3EEF9]">
                 02. Construction Trajectory
               </h2>
               {activePlan ? (
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#9E8BB8]">
                   <span className="font-mono">{activePlan.id}</span>
                   <span aria-hidden="true">·</span>
                   <span>Strategy: {activePlan.strategyUsed}</span>
@@ -350,7 +350,7 @@ export default function WorkspaceView({
                   </span>
                 </div>
               ) : (
-                <p className="mt-1 text-xs text-slate-400">No execution plan selected yet.</p>
+                <p className="mt-1 text-xs text-[#9E8BB8]">No execution plan selected yet.</p>
               )}
             </div>
 
@@ -361,7 +361,7 @@ export default function WorkspaceView({
                   const found = overview.plans.find((p) => p.id === e.target.value);
                   if (found) setActivePlan(found);
                 }}
-                className="px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-md text-slate-200 font-mono"
+                className="w-full sm:w-auto px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs bg-[#09070F] border border-[#2D2240] rounded-xl sm:rounded-md text-[#E5DAF5] font-mono"
               >
                 {overview.plans.slice(0, 12).map((p) => (
                   <option key={p.id} value={p.id}>
@@ -373,33 +373,33 @@ export default function WorkspaceView({
           </div>
 
           {activePlan ? (
-            <div className="divide-y divide-slate-800 border border-slate-800 rounded-md bg-slate-950/60">
+            <div className="divide-y divide-[#2D2240] border border-[#2D2240] rounded-xl sm:rounded-md bg-[#09070F]">
               {activePlan.steps.map((step) => (
                 <div key={step.stepIndex} className="px-4 py-2.5 flex items-start justify-between gap-4 text-xs">
                   <div className="space-y-0.5 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-slate-500 tabular-nums">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-[#7E6C99] tabular-nums">
                         {String(step.stepIndex).padStart(2, '0')}
                       </span>
-                      <span className="font-medium text-slate-100">{step.phase}</span>
-                      <span aria-hidden="true" className="text-slate-600">/</span>
+                      <span className="font-medium text-[#F3EEF9]">{step.phase}</span>
+                      <span aria-hidden="true" className="text-[#5C4C73]">/</span>
                       <span
                         className={
                           step.status === 'completed'
                             ? 'text-emerald-400 font-medium'
                             : step.status === 'repaired'
-                              ? 'text-sky-400 font-medium'
+                              ? 'text-[#C77DFF] font-medium'
                               : step.status === 'failed'
                                 ? 'text-rose-400 font-medium'
-                                : 'text-slate-500'
+                                : 'text-[#7E6C99]'
                         }
                       >
                         {step.status}
                       </span>
                     </div>
-                    <div className="text-slate-400 break-words">{step.detail}</div>
+                    <div className="text-[#9E8BB8] break-words">{step.detail}</div>
                   </div>
-                  <div className="font-mono text-slate-500 tabular-nums shrink-0">
+                  <div className="font-mono text-[#7E6C99] tabular-nums shrink-0">
                     {step.durationMs}ms
                   </div>
                 </div>
@@ -409,8 +409,8 @@ export default function WorkspaceView({
 
           {Boolean(planOutput) && (
             <div className="space-y-1.5">
-              <div className="text-xs font-medium text-slate-300">Subprocess Execution Output</div>
-              <pre className="p-3.5 text-xs font-mono bg-slate-950 text-slate-100 border border-slate-800 rounded-md overflow-x-auto">
+              <div className="text-xs font-medium text-[#B8A8CF]">Subprocess Execution Output</div>
+              <pre className="p-3.5 text-xs font-mono bg-[#09070F] text-[#F3EEF9] border border-[#2D2240] rounded-xl sm:rounded-md overflow-x-auto">
                 {JSON.stringify(planOutput, null, 2)}
               </pre>
             </div>
@@ -419,75 +419,109 @@ export default function WorkspaceView({
       </section>
 
       {/* Live Mounted Microservices & Semantic Routing */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-lg p-6 space-y-4">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+        <div className="lg:col-span-7 bg-[#0F0C16] border border-[#2D2240] rounded-2xl sm:rounded-lg p-4 sm:p-6 space-y-4 min-w-0">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-semibold text-slate-100">
+              <h2 className="text-lg font-semibold text-[#F3EEF9]">
                 03. Mounted Microservices
               </h2>
-              <p className="mt-0.5 text-xs text-slate-400">
+              <p className="mt-0.5 text-xs text-[#9E8BB8]">
                 Compiled services actively mounted on the Linux Express runtime
               </p>
             </div>
           </div>
 
           {overview.mountedServices.length === 0 ? (
-            <div className="py-8 text-center text-sm text-slate-400 border border-dashed border-slate-700 rounded-md">
+            <div className="py-8 text-center text-sm text-[#9E8BB8] border border-dashed border-[#2D2240] rounded-xl sm:rounded-md">
               No services mounted yet. Run an objective or evolution cycle above.
             </div>
           ) : (
-            <div className="overflow-x-auto border border-slate-800 rounded-md">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-slate-950 border-b border-slate-800 text-xs font-medium text-slate-400">
-                    <th className="py-2.5 px-3">Service</th>
-                    <th className="py-2.5 px-3">Ontological Address</th>
-                    <th className="py-2.5 px-3 text-right">Calls</th>
-                    <th className="py-2.5 px-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800 text-xs">
-                  {overview.mountedServices.map((svc) => (
-                    <tr key={svc.slug} className="hover:bg-slate-800/40">
-                      <td className="py-2.5 px-3">
-                        <div className="font-medium text-slate-100">{svc.name}</div>
-                        <div className="font-mono text-slate-400">{svc.endpointPath}</div>
-                      </td>
-                      <td className="py-2.5 px-3 font-mono text-slate-300 break-all max-w-xs">
-                        {svc.ontologicalAddress}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-300">
-                        {svc.invocationCount}
-                      </td>
-                      <td className="py-2.5 px-3 text-right">
-                        <div className="inline-flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setRouteTarget(svc.ontologicalAddress)}
-                            className="px-2.5 py-1 text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded whitespace-nowrap shrink-0"
-                          >
-                            Select
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void handleInvokeDirect(svc.slug)}
-                            className="px-2.5 py-1 text-xs font-medium text-sky-300 bg-sky-950/60 hover:bg-sky-900/70 border border-sky-800/70 rounded whitespace-nowrap shrink-0"
-                          >
-                            Invoke
-                          </button>
-                        </div>
-                      </td>
+            <>
+              {/* Mobile Cards */}
+              <div className="sm:hidden divide-y divide-[#2D2240] border border-[#2D2240] rounded-xl bg-[#09070F]">
+                {overview.mountedServices.map((svc) => (
+                  <div key={svc.slug} className="p-3.5 space-y-2.5 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-medium text-[#F3EEF9] truncate">{svc.name}</div>
+                        <div className="font-mono text-[#9E8BB8] truncate">{svc.endpointPath}</div>
+                      </div>
+                      <span className="font-mono tabular-nums text-[#B8A8CF] shrink-0">{svc.invocationCount} calls</span>
+                    </div>
+                    <div className="font-mono text-[11px] text-[#9E8BB8] break-all">{svc.ontologicalAddress}</div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setRouteTarget(svc.ontologicalAddress)}
+                        className="px-3 py-2 min-h-[44px] text-xs font-medium text-[#E5DAF5] bg-[#161221] hover:bg-[#221A33] border border-[#2D2240] rounded-xl"
+                      >
+                        Select
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleInvokeDirect(svc.slug)}
+                        className="px-3 py-2 min-h-[44px] text-xs font-medium text-[#E0AAFF] bg-[#7B2CBF]/25 hover:bg-[#7B2CBF]/40 border border-[#9D4EDD]/50 rounded-xl"
+                      >
+                        Invoke
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {/* Desktop Table */}
+              <div className="hidden sm:block overflow-x-auto border border-[#2D2240] rounded-md">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#09070F] border-b border-[#2D2240] text-xs font-medium text-[#9E8BB8]">
+                      <th className="py-2.5 px-3">Service</th>
+                      <th className="py-2.5 px-3">Ontological Address</th>
+                      <th className="py-2.5 px-3 text-right">Calls</th>
+                      <th className="py-2.5 px-3 text-right">Action</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-[#2D2240] text-xs">
+                    {overview.mountedServices.map((svc) => (
+                      <tr key={svc.slug} className="hover:bg-[#161221]">
+                        <td className="py-2.5 px-3">
+                          <div className="font-medium text-[#F3EEF9]">{svc.name}</div>
+                          <div className="font-mono text-[#9E8BB8]">{svc.endpointPath}</div>
+                        </td>
+                        <td className="py-2.5 px-3 font-mono text-[#B8A8CF] break-all max-w-xs">
+                          {svc.ontologicalAddress}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#B8A8CF]">
+                          {svc.invocationCount}
+                        </td>
+                        <td className="py-2.5 px-3 text-right">
+                          <div className="inline-flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setRouteTarget(svc.ontologicalAddress)}
+                              className="px-2.5 py-1 text-xs font-medium text-[#E5DAF5] bg-[#161221] hover:bg-[#221A33] border border-[#2D2240] rounded whitespace-nowrap shrink-0"
+                            >
+                              Select
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleInvokeDirect(svc.slug)}
+                              className="px-2.5 py-1 text-xs font-medium text-[#E0AAFF] bg-[#7B2CBF]/25 hover:bg-[#7B2CBF]/40 border border-[#9D4EDD]/50 rounded whitespace-nowrap shrink-0"
+                            >
+                              Invoke
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
 
           {/* Composite Assembler */}
-          <div className="pt-4 border-t border-slate-800 space-y-3">
-            <div className="text-sm font-semibold text-slate-100">
+          <div className="pt-4 border-t border-[#2D2240] space-y-3">
+            <div className="text-sm font-semibold text-[#F3EEF9]">
               Assemble Composite Microservice
             </div>
             <div className="flex flex-wrap gap-2">
@@ -498,10 +532,10 @@ export default function WorkspaceView({
                     key={svc.slug}
                     type="button"
                     onClick={() => toggleCompositeAddress(svc.ontologicalAddress)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                    className={`px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-medium rounded-xl sm:rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                       active
-                        ? 'bg-blue-600 text-white border-blue-500'
-                        : 'bg-slate-950 text-slate-300 border-slate-700 hover:bg-slate-800'
+                        ? 'bg-[#7B2CBF] text-[#F3EEF9] border-[#9D4EDD]'
+                        : 'bg-[#09070F] text-[#B8A8CF] border-[#2D2240] hover:bg-[#161221]'
                     }`}
                   >
                     {svc.name}
@@ -509,64 +543,64 @@ export default function WorkspaceView({
                 );
               })}
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
               <input
                 type="text"
                 value={compositeName}
                 onChange={(e) => setCompositeName(e.target.value)}
-                className="flex-1 min-w-48 px-3 py-2 text-xs font-mono bg-slate-950 text-slate-100 border border-slate-700 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="flex-1 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-base sm:text-xs font-mono bg-[#09070F] text-[#F3EEF9] border border-[#2D2240] rounded-xl sm:rounded-md focus:outline-none focus:ring-2 focus:ring-[#9D4EDD]"
                 placeholder="composite-service-slug"
               />
               <button
                 type="button"
                 disabled={assembling || selectedAddresses.length === 0}
                 onClick={() => void handleAssembleComposite()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-slate-100 bg-slate-800 hover:bg-slate-700 border border-slate-700 disabled:opacity-50 rounded-md whitespace-nowrap shrink-0"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-medium text-[#F3EEF9] bg-[#161221] hover:bg-[#221A33] border border-[#2D2240] disabled:opacity-50 rounded-xl sm:rounded-md whitespace-nowrap shrink-0"
               >
                 <ArrowRight className="w-3.5 h-3.5" />
                 {assembling ? 'Assembling...' : 'Assemble Pipeline'}
               </button>
             </div>
             {assembleMessage && (
-              <div className="text-xs font-mono text-emerald-400">{assembleMessage}</div>
+              <div className="text-xs font-mono text-emerald-400 break-all">{assembleMessage}</div>
             )}
           </div>
         </div>
 
         {/* Semantic Router */}
-        <div className="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-lg p-6 space-y-4">
+        <div className="lg:col-span-5 bg-[#0F0C16] border border-[#2D2240] rounded-2xl sm:rounded-lg p-4 sm:p-6 space-y-4 min-w-0">
           <div>
-            <h2 className="text-lg font-semibold text-slate-100">
+            <h2 className="text-lg font-semibold text-[#F3EEF9]">
               04. Semantic Router
             </h2>
-            <p className="mt-0.5 text-xs text-slate-400">
+            <p className="mt-0.5 text-xs text-[#9E8BB8]">
               Route payloads by canonical sst:// coordinate or morphological capability query
             </p>
           </div>
 
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-[#B8A8CF] mb-1">
                 Target Address or Query
               </label>
               <input
                 type="text"
                 value={routeTarget}
                 onChange={(e) => setRouteTarget(e.target.value)}
-                className="w-full px-3 py-2 text-xs font-mono bg-slate-950 text-slate-100 border border-slate-700 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-base sm:text-xs font-mono bg-[#09070F] text-[#F3EEF9] border border-[#2D2240] rounded-xl sm:rounded-md focus:outline-none focus:ring-2 focus:ring-[#9D4EDD]"
                 placeholder="sst://pa-mount/ba:telemetry-order.an-is-ik/e01@..."
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-[#B8A8CF] mb-1">
                 JSON Payload
               </label>
               <textarea
                 rows={5}
                 value={routePayload}
                 onChange={(e) => setRoutePayload(e.target.value)}
-                className="w-full px-3 py-2 text-xs font-mono bg-slate-950 text-slate-100 border border-slate-700 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 text-sm sm:text-xs font-mono bg-[#09070F] text-[#F3EEF9] border border-[#2D2240] rounded-xl sm:rounded-md focus:outline-none focus:ring-2 focus:ring-[#9D4EDD]"
               />
             </div>
 
@@ -574,7 +608,7 @@ export default function WorkspaceView({
               type="button"
               disabled={routing || !routeTarget.trim()}
               onClick={() => void handleSemanticRoute()}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-50 rounded-md whitespace-nowrap shrink-0"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-medium text-[#F3EEF9] bg-[#7B2CBF] hover:bg-[#9D4EDD] disabled:opacity-50 rounded-xl sm:rounded-md whitespace-nowrap shrink-0"
             >
               {routing ? <RotateCcw className="w-3.5 h-3.5 animate-spin" /> : <Terminal className="w-3.5 h-3.5" />}
               {routing ? 'Routing...' : 'Execute Semantic Route'}
@@ -583,8 +617,8 @@ export default function WorkspaceView({
 
           {routeResult && (
             <div className="space-y-1.5">
-              <div className="text-xs font-medium text-slate-300">Live Routing Trace & Output</div>
-              <pre className="p-3 text-xs font-mono bg-slate-950 text-slate-100 border border-slate-800 rounded-md overflow-x-auto max-h-64">
+              <div className="text-xs font-medium text-[#B8A8CF]">Live Routing Trace & Output</div>
+              <pre className="p-3 text-xs font-mono bg-[#09070F] text-[#F3EEF9] border border-[#2D2240] rounded-xl sm:rounded-md overflow-x-auto max-h-64">
                 {JSON.stringify(routeResult, null, 2)}
               </pre>
             </div>

@@ -9,10 +9,15 @@
       "notes": [
         "Solar Plexus (-4), Throat (0), G Center (+5) anchored; remaining 6 centers unresolved.",
         "Gate-E atomic durability check",
+        "Gate-E atomic durability check",
+        "Gate-E atomic durability check",
+        "Gate-E atomic durability check",
+        "Gate-E atomic durability check",
+        "Gate-E atomic durability check",
         "Gate-E atomic durability check"
       ],
-      "entryCount": 3,
-      "lastModifiedAt": "2026-12-11T14:12:46.207Z"
+      "entryCount": 8,
+      "lastModifiedAt": "2026-12-11T14:54:36.119Z"
     },
     "savedViews": {
       "default": {
@@ -20,16 +25,196 @@
         "label": "Primary Research View",
         "scrollOffset": 42,
         "filterKey": "gate-e",
-        "savedAt": "2026-12-11T14:12:46.207Z"
+        "savedAt": "2026-12-11T14:54:36.119Z"
       }
     },
-    "activeBufferBytes": 0,
+    "activeBufferBytes": 196608,
     "openTempHandles": [],
-    "checkpointVersion": 5,
-    "lastCheckpointAt": "2026-12-11T14:12:46.215Z",
-    "lastCheckpointHash": "e8872c4db97e",
-    "lastInterruptedRecoveryNote": "Detected truncated staging file (res-notebook-core.checkpoint.partial.tmp) at 2026-12-11T14:12:46.213Z; last atomic checkpoint v4 (e8872c4db97e) remained intact.",
+    "checkpointVersion": 15,
+    "lastCheckpointAt": "2026-12-11T14:54:36.134Z",
+    "lastCheckpointHash": "ad7b41b7066f",
+    "lastInterruptedRecoveryNote": "Detected truncated staging file (res-notebook-core.checkpoint.partial.tmp) at 2026-12-11T14:54:36.129Z; last atomic checkpoint v14 (ad7b41b7066f) remained intact.",
     "history": [
+      {
+        "action": "reopen",
+        "timestamp": "2026-12-11T14:54:36.157Z",
+        "detail": "Discarded corrupt partial tmp & reconstructed in RAM from checkpoint v15",
+        "memoryRssBytes": 179159040
+      },
+      {
+        "action": "close",
+        "timestamp": "2026-12-11T14:54:36.143Z",
+        "detail": "Unloaded resident module cache from RAM & reclaimed 256 KiB buffer",
+        "memoryRssBytes": 178962432
+      },
+      {
+        "action": "interrupted-checkpoint",
+        "timestamp": "2026-12-11T14:54:36.134Z",
+        "detail": "Simulated mid-write checkpoint crash; last good checkpoint intact",
+        "memoryRssBytes": 179224576
+      },
+      {
+        "action": "checkpoint",
+        "timestamp": "2026-12-11T14:54:36.129Z",
+        "detail": "Atomic checkpoint v14 (ad7b41b7066f)",
+        "memoryRssBytes": 179224576
+      },
+      {
+        "action": "mutate",
+        "timestamp": "2026-12-11T14:54:36.124Z",
+        "detail": "Mutated in-memory sharedData (8 entries) & savedViews",
+        "memoryRssBytes": 179224576
+      },
+      {
+        "action": "open",
+        "timestamp": "2026-12-11T14:54:36.118Z",
+        "detail": "Loaded in-memory module cache & 256 KiB working buffer + temp handle",
+        "memoryRssBytes": 179224576
+      },
+      {
+        "action": "reopen",
+        "timestamp": "2026-12-11T14:47:30.924Z",
+        "detail": "Discarded corrupt partial tmp & reconstructed in RAM from checkpoint v13",
+        "memoryRssBytes": 181293056
+      },
+      {
+        "action": "close",
+        "timestamp": "2026-12-11T14:47:30.912Z",
+        "detail": "Unloaded resident module cache from RAM & reclaimed 256 KiB buffer",
+        "memoryRssBytes": 181096448
+      },
+      {
+        "action": "interrupted-checkpoint",
+        "timestamp": "2026-12-11T14:47:30.904Z",
+        "detail": "Simulated mid-write checkpoint crash; last good checkpoint intact",
+        "memoryRssBytes": 181358592
+      },
+      {
+        "action": "checkpoint",
+        "timestamp": "2026-12-11T14:47:30.900Z",
+        "detail": "Atomic checkpoint v12 (09c648d7654d)",
+        "memoryRssBytes": 181358592
+      },
+      {
+        "action": "mutate",
+        "timestamp": "2026-12-11T14:47:30.895Z",
+        "detail": "Mutated in-memory sharedData (7 entries) & savedViews",
+        "memoryRssBytes": 181358592
+      },
+      {
+        "action": "open",
+        "timestamp": "2026-12-11T14:47:30.890Z",
+        "detail": "Loaded in-memory module cache & 256 KiB working buffer + temp handle",
+        "memoryRssBytes": 181358592
+      },
+      {
+        "action": "reopen",
+        "timestamp": "2026-12-11T14:46:59.545Z",
+        "detail": "Discarded corrupt partial tmp & reconstructed in RAM from checkpoint v11",
+        "memoryRssBytes": 182648832
+      },
+      {
+        "action": "close",
+        "timestamp": "2026-12-11T14:46:59.536Z",
+        "detail": "Unloaded resident module cache from RAM & reclaimed 256 KiB buffer",
+        "memoryRssBytes": 182452224
+      },
+      {
+        "action": "interrupted-checkpoint",
+        "timestamp": "2026-12-11T14:46:59.530Z",
+        "detail": "Simulated mid-write checkpoint crash; last good checkpoint intact",
+        "memoryRssBytes": 182714368
+      },
+      {
+        "action": "checkpoint",
+        "timestamp": "2026-12-11T14:46:59.527Z",
+        "detail": "Atomic checkpoint v10 (1ccbd931ac29)",
+        "memoryRssBytes": 182714368
+      },
+      {
+        "action": "mutate",
+        "timestamp": "2026-12-11T14:46:59.523Z",
+        "detail": "Mutated in-memory sharedData (6 entries) & savedViews",
+        "memoryRssBytes": 182714368
+      },
+      {
+        "action": "open",
+        "timestamp": "2026-12-11T14:46:59.520Z",
+        "detail": "Loaded in-memory module cache & 256 KiB working buffer + temp handle",
+        "memoryRssBytes": 182714368
+      },
+      {
+        "action": "reopen",
+        "timestamp": "2026-12-11T14:46:46.984Z",
+        "detail": "Discarded corrupt partial tmp & reconstructed in RAM from checkpoint v9",
+        "memoryRssBytes": 182583296
+      },
+      {
+        "action": "close",
+        "timestamp": "2026-12-11T14:46:46.974Z",
+        "detail": "Unloaded resident module cache from RAM & reclaimed 256 KiB buffer",
+        "memoryRssBytes": 182386688
+      },
+      {
+        "action": "interrupted-checkpoint",
+        "timestamp": "2026-12-11T14:46:46.966Z",
+        "detail": "Simulated mid-write checkpoint crash; last good checkpoint intact",
+        "memoryRssBytes": 182648832
+      },
+      {
+        "action": "checkpoint",
+        "timestamp": "2026-12-11T14:46:46.963Z",
+        "detail": "Atomic checkpoint v8 (ecbbc7352ac3)",
+        "memoryRssBytes": 182648832
+      },
+      {
+        "action": "mutate",
+        "timestamp": "2026-12-11T14:46:46.959Z",
+        "detail": "Mutated in-memory sharedData (5 entries) & savedViews",
+        "memoryRssBytes": 182648832
+      },
+      {
+        "action": "open",
+        "timestamp": "2026-12-11T14:46:46.955Z",
+        "detail": "Loaded in-memory module cache & 256 KiB working buffer + temp handle",
+        "memoryRssBytes": 182648832
+      },
+      {
+        "action": "reopen",
+        "timestamp": "2026-12-11T14:39:02.537Z",
+        "detail": "Discarded corrupt partial tmp & restored intact checkpoint v7",
+        "memoryRssBytes": 183586816
+      },
+      {
+        "action": "close",
+        "timestamp": "2026-12-11T14:39:02.528Z",
+        "detail": "Closed & reclaimed 256 KiB working buffer + temp handles",
+        "memoryRssBytes": 183586816
+      },
+      {
+        "action": "interrupted-checkpoint",
+        "timestamp": "2026-12-11T14:39:02.520Z",
+        "detail": "Simulated mid-write checkpoint crash; last good checkpoint intact",
+        "memoryRssBytes": 183848960
+      },
+      {
+        "action": "checkpoint",
+        "timestamp": "2026-12-11T14:39:02.517Z",
+        "detail": "Atomic checkpoint v6 (343ccc2b6be1)",
+        "memoryRssBytes": 183848960
+      },
+      {
+        "action": "mutate",
+        "timestamp": "2026-12-11T14:39:02.514Z",
+        "detail": "Updated sharedData (4 entries) preserving separate savedViews",
+        "memoryRssBytes": 183848960
+      },
+      {
+        "action": "open",
+        "timestamp": "2026-12-11T14:39:02.511Z",
+        "detail": "Opened resident & allocated 256 KiB working buffer + temp handle",
+        "memoryRssBytes": 183848960
+      },
       {
         "action": "reopen",
         "timestamp": "2026-12-11T14:12:46.226Z",
@@ -101,6 +286,208 @@
         "timestamp": "2026-12-11T14:11:34.210Z",
         "detail": "Initial resident checkpoint persisted cleanly",
         "memoryRssBytes": 345944064
+      }
+    ],
+    "inMemoryResident": true
+  },
+  {
+    "id": "res-resonance-network",
+    "name": "Resonance Network (Resident Social App)",
+    "category": "resident-program",
+    "phaseSpaceId": "sst-resonance-net",
+    "ontologicalAddress": "sst://ku-flow/ba:resonance-network.an-is/e01@app002",
+    "status": "open",
+    "inMemoryResident": true,
+    "sharedData": {
+      "activeThesis": "13x2 planetary activations + time-gated harmonic creator mesh",
+      "notes": [
+        "Mounted inside AutoMind OS; unloads completely from RAM when closed without losing creator position state."
+      ],
+      "entryCount": 1
+    },
+    "savedViews": {
+      "default": {
+        "viewId": "default",
+        "label": "Resonance Network (Resident Social App) Primary View",
+        "scrollOffset": 0,
+        "filterKey": "accepted-laws",
+        "savedAt": "2026-12-11T14:46:41.562Z"
+      }
+    },
+    "activeBufferBytes": 196608,
+    "openTempHandles": [],
+    "checkpointVersion": 6,
+    "lastCheckpointAt": "2026-12-11T14:54:36.174Z",
+    "lastCheckpointHash": "6d0dbcb8df05",
+    "lastInterruptedRecoveryNote": null,
+    "history": [
+      {
+        "action": "reopen",
+        "timestamp": "2026-12-11T14:54:36.193Z",
+        "detail": "Reconstructed resident module cache from checkpoint v6",
+        "memoryRssBytes": 179355648
+      },
+      {
+        "action": "close",
+        "timestamp": "2026-12-11T14:54:36.181Z",
+        "detail": "Unloaded resident module cache from RAM & reclaimed 256 KiB buffer",
+        "memoryRssBytes": 179159040
+      },
+      {
+        "action": "open",
+        "timestamp": "2026-12-11T14:54:36.174Z",
+        "detail": "Loaded in-memory module cache & 256 KiB working buffer + temp handle",
+        "memoryRssBytes": 179421184
+      },
+      {
+        "action": "reopen",
+        "timestamp": "2026-12-11T14:47:31.017Z",
+        "detail": "Reconstructed resident module cache from checkpoint v5",
+        "memoryRssBytes": 181489664
+      },
+      {
+        "action": "close",
+        "timestamp": "2026-12-11T14:47:31.004Z",
+        "detail": "Unloaded resident module cache from RAM & reclaimed 192 KiB buffer",
+        "memoryRssBytes": 181293056
+      },
+      {
+        "action": "reopen",
+        "timestamp": "2026-12-11T14:47:30.958Z",
+        "detail": "Reconstructed resident module cache from checkpoint v4",
+        "memoryRssBytes": 181489664
+      },
+      {
+        "action": "close",
+        "timestamp": "2026-12-11T14:47:30.948Z",
+        "detail": "Unloaded resident module cache from RAM & reclaimed 256 KiB buffer",
+        "memoryRssBytes": 181293056
+      },
+      {
+        "action": "open",
+        "timestamp": "2026-12-11T14:47:30.939Z",
+        "detail": "Loaded in-memory module cache & 256 KiB working buffer + temp handle",
+        "memoryRssBytes": 181555200
+      },
+      {
+        "action": "reopen",
+        "timestamp": "2026-12-11T14:46:59.570Z",
+        "detail": "Reconstructed resident module cache from checkpoint v3",
+        "memoryRssBytes": 182648832
+      },
+      {
+        "action": "close",
+        "timestamp": "2026-12-11T14:46:59.561Z",
+        "detail": "Unloaded resident module cache from RAM & reclaimed 256 KiB buffer",
+        "memoryRssBytes": 182452224
+      },
+      {
+        "action": "open",
+        "timestamp": "2026-12-11T14:46:59.555Z",
+        "detail": "Loaded in-memory module cache & 256 KiB working buffer + temp handle",
+        "memoryRssBytes": 182714368
+      },
+      {
+        "action": "reopen",
+        "timestamp": "2026-12-11T14:46:47.012Z",
+        "detail": "Reconstructed resident module cache from checkpoint v2",
+        "memoryRssBytes": 182648832
+      },
+      {
+        "action": "close",
+        "timestamp": "2026-12-11T14:46:47.001Z",
+        "detail": "Unloaded resident module cache from RAM & reclaimed 256 KiB buffer",
+        "memoryRssBytes": 182452224
+      },
+      {
+        "action": "open",
+        "timestamp": "2026-12-11T14:46:46.994Z",
+        "detail": "Loaded in-memory module cache & 256 KiB working buffer + temp handle",
+        "memoryRssBytes": 182714368
+      },
+      {
+        "action": "checkpoint",
+        "timestamp": "2026-12-11T14:46:41.562Z",
+        "detail": "Initial resident checkpoint persisted cleanly",
+        "memoryRssBytes": 182255616
+      }
+    ]
+  },
+  {
+    "id": "res-bodygraph-bench",
+    "name": "BodyGraph Gaming Console",
+    "category": "host-workbench",
+    "phaseSpaceId": "sst-bodygraph",
+    "ontologicalAddress": "sst://pa-mount/ki:bodygraph-console.ik-an/e01@app003",
+    "status": "closed",
+    "inMemoryResident": false,
+    "sharedData": {
+      "activeThesis": "64-gate geometric positional navigation & live transit coupling",
+      "notes": [
+        "Same computer view selected via Settings -> BodyGraph."
+      ],
+      "entryCount": 1
+    },
+    "savedViews": {
+      "default": {
+        "viewId": "default",
+        "label": "BodyGraph Gaming Console Primary View",
+        "scrollOffset": 0,
+        "filterKey": "accepted-laws",
+        "savedAt": "2026-12-11T14:46:41.563Z"
+      }
+    },
+    "activeBufferBytes": 0,
+    "openTempHandles": [],
+    "checkpointVersion": 1,
+    "lastCheckpointAt": "2026-12-11T14:46:41.563Z",
+    "lastCheckpointHash": "836ef09bd21f",
+    "lastInterruptedRecoveryNote": null,
+    "history": [
+      {
+        "action": "checkpoint",
+        "timestamp": "2026-12-11T14:46:41.563Z",
+        "detail": "Initial resident checkpoint persisted cleanly",
+        "memoryRssBytes": 182255616
+      }
+    ]
+  },
+  {
+    "id": "res-indiverse-portal",
+    "name": "YOU-N-I-VERSE Portal Foundation",
+    "category": "portal",
+    "phaseSpaceId": "sst-indiverse",
+    "ontologicalAddress": "sst://mu-scope/ba:you-n-i-verse.il-is/e01@app004",
+    "status": "closed",
+    "inMemoryResident": false,
+    "sharedData": {
+      "activeThesis": "Federated resonance mesh sharing nested Semantic SpaceTime anchors",
+      "notes": [
+        "Target world runtime layered onto verified AutoMind Linux container."
+      ],
+      "entryCount": 1
+    },
+    "savedViews": {
+      "default": {
+        "viewId": "default",
+        "label": "YOU-N-I-VERSE Portal Foundation Primary View",
+        "scrollOffset": 0,
+        "filterKey": "accepted-laws",
+        "savedAt": "2026-12-11T14:46:41.563Z"
+      }
+    },
+    "activeBufferBytes": 0,
+    "openTempHandles": [],
+    "checkpointVersion": 1,
+    "lastCheckpointAt": "2026-12-11T14:46:41.563Z",
+    "lastCheckpointHash": "a2ac6cdbec16",
+    "lastInterruptedRecoveryNote": null,
+    "history": [
+      {
+        "action": "checkpoint",
+        "timestamp": "2026-12-11T14:46:41.563Z",
+        "detail": "Initial resident checkpoint persisted cleanly",
+        "memoryRssBytes": 182255616
       }
     ]
   }

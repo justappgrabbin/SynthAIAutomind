@@ -36,7 +36,12 @@ import { HypergraphStore } from './server/symbolic/hypergraph.ts';
 import { BUILTIN_INCOMPLETE_SCAFFOLDS, ProjectIngestor } from './server/symbolic/ingestor.ts';
 import { SymbolicRuleLearner } from './server/symbolic/learner.ts';
 import { parseOntologicalAddress } from './server/symbolic/morphology.ts';
+import { NestedPhaseSpaceManager } from './server/symbolic/phaseSpace.ts';
 import { ResidencyManager } from './server/symbolic/residency.ts';
+import {
+  calculateResonanceChartAt,
+  evaluateResonanceTimeGate,
+} from './server/symbolic/resonanceEngine.ts';
 import { RuntimeMounter } from './server/symbolic/runtimeMounter.ts';
 import { SelfLogicManager } from './server/symbolic/selfEditor.ts';
 import { SocialBridge } from './server/symbolic/socialBridge.ts';
@@ -57,6 +62,7 @@ async function startServer(): Promise<void> {
   const ingestor = new ProjectIngestor(hypergraph);
   const mounter = new RuntimeMounter(hypergraph, selfLogic);
   const residency = new ResidencyManager();
+  const phaseSpaces = new NestedPhaseSpaceManager();
   const socialBridge = new SocialBridge(hypergraph, mounter);
   const evolution = new EvolutionEngine({
     hypergraph,
@@ -66,6 +72,7 @@ async function startServer(): Promise<void> {
     ingestor,
     mounter,
     residency,
+    phaseSpaces,
   });
 
   // Bootstrap initial deterministic state on first boot so runtime is immediately alive
@@ -379,11 +386,16 @@ async function startServer(): Promise<void> {
         creatorB?: string;
         seedA?: string;
         seedB?: string;
+        baseConvention?: '5-base' | '6-base';
+        houseSideMode?: '12-house' | '8-house';
       };
+      const settings = residency.getSettings();
       const resolved = resolveComputationalGasAddress({
         name: body.name?.trim() || 'automind-artifact',
         content: body.content ?? 'native-dimensional-host-check',
         executionSummary: body.executionSummary,
+        baseConvention: body.baseConvention ?? settings.baseConvention,
+        houseSideMode: body.houseSideMode ?? settings.houseSideMode,
       });
       const meshA = buildDeterministic26PositionMesh(body.creatorA || 'creator-self', body.seedA);
       const meshB = buildDeterministic26PositionMesh(body.creatorB || 'creator-partner', body.seedB);
@@ -398,6 +410,90 @@ async function startServer(): Promise<void> {
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
     }
+  });
+
+  // Same-Computer Interface View & Coordinate Settings
+  app.get('/api/runtime/settings', (_req, res) => {
+    res.json({ settings: residency.getSettings() });
+  });
+
+  app.post('/api/runtime/settings', (req, res) => {
+    const body = (req.body ?? {}) as {
+      activeInterfaceView?: 'os' | 'bodygraph' | 'notebook';
+      baseConvention?: '5-base' | '6-base';
+      houseSideMode?: '12-house' | '8-house';
+      timeGateEnforced?: boolean;
+    };
+    const settings = residency.updateSettings(body);
+    if (body.activeInterfaceView) {
+      const mapSpace: Record<'os' | 'bodygraph' | 'notebook', string> = {
+        os: 'sst-os',
+        bodygraph: 'sst-bodygraph',
+        notebook: 'sst-notebook',
+      };
+      phaseSpaces.enterNestedPhaseSpace({
+        spaceId: mapSpace[settings.activeInterfaceView],
+        stepNote: `Switched host computer interface view -> ${settings.activeInterfaceView}`,
+      });
+    }
+    res.json({
+      settings,
+      phaseSpaces: phaseSpaces.listPhaseSpaces(),
+    });
+  });
+
+  // Nested Semantic SpaceTime Phase Spaces
+  app.get('/api/runtime/phase-spaces', (_req, res) => {
+    res.json(phaseSpaces.listPhaseSpaces());
+  });
+
+  app.post('/api/runtime/phase-spaces/enter', (req, res) => {
+    const body = (req.body ?? {}) as {
+      spaceId?: string;
+      ownerIdentity?: string;
+      stepNote?: string;
+    };
+    if (!body.spaceId || !body.spaceId.trim()) {
+      res.status(400).json({ error: 'spaceId is required' });
+      return;
+    }
+    const result = phaseSpaces.enterNestedPhaseSpace({
+      spaceId: body.spaceId.trim(),
+      ownerIdentity: body.ownerIdentity,
+      stepNote: body.stepNote,
+    });
+    res.json({
+      ...result,
+      phaseSpaces: phaseSpaces.listPhaseSpaces(),
+    });
+  });
+
+  // Resonance-Network 13x2 Astronomical + Human Design Chart & Time-Gate Status
+  app.get('/api/resonance/chart', (req, res) => {
+    const settings = residency.getSettings();
+    const atIso = typeof req.query.at === 'string' ? req.query.at : undefined;
+    const at = atIso ? new Date(atIso) : new Date();
+    const validDate = Number.isNaN(at.getTime()) ? new Date() : at;
+    const chart = calculateResonanceChartAt(validDate, settings.baseConvention);
+    res.json({ chart, baseConvention: settings.baseConvention });
+  });
+
+  app.post('/api/resonance/time-gate', (req, res) => {
+    const body = (req.body ?? {}) as {
+      authIdentity?: string;
+      userGates?: number[];
+      targetAppId?: string;
+      timeGateEnforced?: boolean;
+    };
+    const settings = residency.getSettings();
+    const gateStatus = evaluateResonanceTimeGate({
+      authIdentity: body.authIdentity?.trim() || 'guest',
+      userGates: Array.isArray(body.userGates) ? body.userGates.map(Number) : [41, 30, 16, 48],
+      targetAppId: body.targetAppId?.trim() || 'res-resonance-network',
+      timeGateEnforced:
+        typeof body.timeGateEnforced === 'boolean' ? body.timeGateEnforced : settings.timeGateEnforced,
+    });
+    res.json({ gateStatus, settings });
   });
 
   // Gate F: Live Linux 256 MB Memory Accounting & Admission Check

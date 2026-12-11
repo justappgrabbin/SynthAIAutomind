@@ -5,6 +5,13 @@ export interface DimensionSpecification {
   name: BlackBookDimension;
   groupLabel: string;
   contributingSource: 'Magnetic Monopole' | 'Design Crystal' | 'Personality Crystal' | 'Emergent Interplay';
+  interrogative: 'Where' | 'What' | 'When' | 'Why' | 'Who';
+  operation: 'transition' | 'transform' | 'instantiate' | 'structure' | 'integrate';
+  seedGate: number;
+  sense: 'Seeing' | 'Taste' | 'Touch' | 'Smell' | 'Hearing';
+  meshRole: string;
+  ichingSequence: string;
+  chartMethod: string;
   sourceChain: readonly [string, string, string, string, string, string];
   humanParallel: readonly [string, string, string, string, string];
   wordingNotes: string;
@@ -16,6 +23,13 @@ export const BLACK_BOOK_DIMENSIONS: readonly DimensionSpecification[] = [
     name: 'Movement',
     groupLabel: 'Movement / Individuality',
     contributingSource: 'Magnetic Monopole',
+    interrogative: 'Where',
+    operation: 'transition',
+    seedGate: 1,
+    sense: 'Seeing',
+    meshRole: 'knowledge',
+    ichingSequence: 'reverse',
+    chartMethod: 'Trajectory',
     sourceChain: ['Movement', 'Energy', 'Creation', 'Seeing', 'Landscape', 'Environment'],
     humanParallel: ['Activity', 'Reaction', 'Limitation', 'Perspective', 'Relation'],
     wordingNotes: 'Presents Individuality through the Magnetic Monopole; holds trajectory & placement locus.',
@@ -25,6 +39,13 @@ export const BLACK_BOOK_DIMENSIONS: readonly DimensionSpecification[] = [
     name: 'Evolution',
     groupLabel: 'Evolution / Mind',
     contributingSource: 'Personality Crystal',
+    interrogative: 'What',
+    operation: 'transform',
+    seedGate: 2,
+    sense: 'Taste',
+    meshRole: 'causal',
+    ichingSequence: 'Mawangdui',
+    chartMethod: 'Sidereal',
     sourceChain: ['Evolution', 'Gravity', 'Memory', 'Taste', 'Love', 'Light'],
     humanParallel: ['Character', 'Separation', 'Nature', 'Integration', 'Spirit'],
     wordingNotes: 'Paired with Space through the Personality Crystal.',
@@ -34,6 +55,13 @@ export const BLACK_BOOK_DIMENSIONS: readonly DimensionSpecification[] = [
     name: 'Being',
     groupLabel: 'Being / Body',
     contributingSource: 'Design Crystal',
+    interrogative: 'When',
+    operation: 'instantiate',
+    seedGate: 6,
+    sense: 'Touch',
+    meshRole: 'state',
+    ichingSequence: 'Fuxi',
+    chartMethod: 'Tropical',
     sourceChain: ['Being', 'Matter', 'Matter is', 'Touch', 'Sex', 'Survival'],
     humanParallel: ['Biology', 'Chemistry', 'Objectivity', 'Geometry', 'Trajectory'],
     wordingNotes: 'Paired with Design via the Design Crystal; preserves Chemistry/Objectivity/Geometry/Trajectory wording.',
@@ -43,6 +71,13 @@ export const BLACK_BOOK_DIMENSIONS: readonly DimensionSpecification[] = [
     name: 'Design',
     groupLabel: 'Design / Ego',
     contributingSource: 'Design Crystal',
+    interrogative: 'Why',
+    operation: 'structure',
+    seedGate: 14,
+    sense: 'Smell',
+    meshRole: 'temporal',
+    ichingSequence: 'King Wen',
+    chartMethod: 'Draconic',
     sourceChain: ['Design', 'Structure', 'Progress', 'Smell', 'Life', 'Art'],
     humanParallel: ['Homo sapiens', 'Growth', 'Decay', 'Continuity', 'Manifestation'],
     wordingNotes: 'Paired with Being through the Design Crystal; houses structural decay/continuity.',
@@ -52,18 +87,148 @@ export const BLACK_BOOK_DIMENSIONS: readonly DimensionSpecification[] = [
     name: 'Space',
     groupLabel: 'Space / Personality',
     contributingSource: 'Personality Crystal',
+    interrogative: 'Who',
+    operation: 'integrate',
+    seedGate: 20,
+    sense: 'Hearing',
+    meshRole: 'dependency',
+    ichingSequence: 'complement',
+    chartMethod: 'Emergent',
     sourceChain: ['Space', 'Form', 'Illusion', 'Hearing', 'Music', 'Freedom'],
     humanParallel: ['Type', 'Fantasy', 'Subjectivity', 'Rhythm', 'Timing'],
-    wordingNotes: 'Emerges from interplay and pairs with Evolution through the Personality Crystal.',
+    wordingNotes: 'Carries recorded Space role conflict: Model A (first-class 5th perspective) vs Model B (emergent condition).',
   },
 ];
 
 export const DIMENSION_SUBSTRUCTURES = {
-  basePositions: 5,
+  basePositionsClassic5: 5,
+  basePositionsSection13: 6,
   linePositions: 6,
   colorPositions: 6,
   tonePositions: 6,
 } as const;
+
+/**
+ * Exact Section 12 & 13 Lazy BigInt Combinatorial Capacities & DMS Wheel Identity
+ */
+export const WHEEL_DMS_CONSTANTS = {
+  wheelArcSeconds: 1_296_000, // 360°
+  gateDegrees: 5,
+  gateMinutes: 37,
+  gateSeconds: 30,
+  gateArcSeconds: 20_250, // 5°37′30″ = 5*3600 + 37*60 + 30
+  gatesPerWheel: 64,
+  lineArcSeconds: 3_375,
+  colorArcSeconds: 562.5,
+  toneArcSeconds: 93.75,
+  base5ArcSeconds: 18.75,
+  zodiacArcSeconds: 108_000, // 30°
+  house8ArcSeconds: 162_000, // 45° per trigram house
+  house12ArcSeconds: 108_000, // 30° Whole-Sign house
+} as const;
+
+export const BIGINT_ADDRESS_CAPACITIES = {
+  singleLayer5Base: 64n * 6n * 6n * 6n * 5n, // 69,120n
+  singleLayer6Base: 64n * 6n * 6n * 6n * 6n, // 82,944n
+  fiveLayerHexagram: 64n ** 5n, // 1,073,741,824n
+  fiveLayerGcltWith5Base: (64n * 6n * 6n * 6n * 5n) * 69_120n, // 4,777,574,400n
+  dmsZodiacFine5Base: 5n * 13n * 2n * 12n * 64n * 6n * 6n * 6n * 5n * 30n * 60n * 60n * 100n, // exact dual comparison
+  section13Capacity12House: 5n * 26n * 12n * 64n * 6n * 6n * 6n * 6n * 30n * 60n * 60n * 100n * 12n, // 16,769,286,144,000,000n
+  section13Capacity8House: 5n * 26n * 12n * 64n * 6n * 6n * 6n * 6n * 30n * 60n * 60n * 100n * 8n, // 11,179,524,096,000,000n
+} as const;
+
+export interface Section13CoordinateTuple {
+  dimension: number; // 0..4 (5 dimensions)
+  planetarySlot: number; // 0..25 (13×2 Design+Personality)
+  zodiac: number; // 0..11 (12 zodiac signs)
+  gate: number; // 0..63 (64 gates)
+  line: number; // 0..5 (6 lines)
+  color: number; // 0..5 (6 colors)
+  tone: number; // 0..5 (6 tones)
+  base: number; // 0..5 (6 bases; 0..4 also valid under 5-base mode)
+  degree: number; // 0..29 (30 degrees within sign)
+  minute: number; // 0..59 (60 minutes)
+  second: number; // 0..59 (60 seconds)
+  arcCentisecond: number; // 0..99 (100 arc-second subdivisions)
+  house: number; // 0..11 (12 houses) or 0..7 (8 houses)
+  houseSideMode: '12-house' | '8-house';
+}
+
+export function encodeSection13BigInt(coord: Section13CoordinateTuple): bigint {
+  const houseRadix = coord.houseSideMode === '8-house' ? 8n : 12n;
+  const radices: Array<[number, bigint]> = [
+    [coord.dimension, 5n],
+    [coord.planetarySlot, 26n],
+    [coord.zodiac, 12n],
+    [coord.gate, 64n],
+    [coord.line, 6n],
+    [coord.color, 6n],
+    [coord.tone, 6n],
+    [coord.base, 6n],
+    [coord.degree, 30n],
+    [coord.minute, 60n],
+    [coord.second, 60n],
+    [coord.arcCentisecond, 100n],
+    [coord.house, houseRadix],
+  ];
+  let acc = 0n;
+  for (const [val, radix] of radices) {
+    const v = BigInt(val);
+    if (v < 0n || v >= radix) {
+      throw new RangeError(`Coordinate value ${val} out of range 0..${Number(radix) - 1}`);
+    }
+    acc = acc * radix + v;
+  }
+  return acc;
+}
+
+export function decodeSection13BigInt(
+  encoded: bigint,
+  houseSideMode: '12-house' | '8-house' = '12-house'
+): Section13CoordinateTuple {
+  const max =
+    houseSideMode === '8-house'
+      ? BIGINT_ADDRESS_CAPACITIES.section13Capacity8House
+      : BIGINT_ADDRESS_CAPACITIES.section13Capacity12House;
+  if (encoded < 0n || encoded >= max) {
+    throw new RangeError(`Encoded BigInt ${encoded.toString()} exceeds capacity ${max.toString()}`);
+  }
+  let n = encoded;
+  const take = (radix: bigint): number => {
+    const d = Number(n % radix);
+    n /= radix;
+    return d;
+  };
+  const house = take(houseSideMode === '8-house' ? 8n : 12n);
+  const arcCentisecond = take(100n);
+  const second = take(60n);
+  const minute = take(60n);
+  const degree = take(30n);
+  const base = take(6n);
+  const tone = take(6n);
+  const color = take(6n);
+  const line = take(6n);
+  const gate = take(64n);
+  const zodiac = take(12n);
+  const planetarySlot = take(26n);
+  const dimension = take(5n);
+  return {
+    dimension,
+    planetarySlot,
+    zodiac,
+    gate,
+    line,
+    color,
+    tone,
+    base,
+    degree,
+    minute,
+    second,
+    arcCentisecond,
+    house,
+    houseSideMode,
+  };
+}
 
 export function mod(n: number, m: number): number {
   return ((n % m) + m) % m;
@@ -78,10 +243,6 @@ export interface OrderedDimensionIntersection {
   orderedKey: string;
 }
 
-/**
- * 5x5 Ordered Containment: retains BOTH (outer, inner) coordinates along with
- * relative shift d = (inner - outer) mod 5. Never collapses distinct pairs into d alone.
- */
 export function buildOrderedIntersection(outerIndex: number, innerIndex: number): OrderedDimensionIntersection {
   const outer = mod(outerIndex, 5);
   const inner = mod(innerIndex, 5);
@@ -108,17 +269,10 @@ export function buildAll25Intersections(): OrderedDimensionIntersection[] {
   return result;
 }
 
-/**
- * Candidate Law (status: 'candidate'): Design frame-change relative transform T(a -> b)(x) = (x + a - b) mod 5.
- */
 export function designFrameTransform(fromFrameA: number, toFrameB: number, x: number): number {
   return mod(x + fromFrameA - toFrameB, 5);
 }
 
-/**
- * Gate 16 Two-Bit Wheel Provenance: d + 2*p retains 4 source states:
- * 0 = inactive, 1 = Design-only, 2 = Personality-only, 3 = both wheels.
- */
 export type WheelProvenanceCode = 0 | 1 | 2 | 3;
 
 export interface WheelProvenanceResult {
@@ -148,9 +302,6 @@ export function computeWheelProvenance(designActive: boolean, personalityActive:
   };
 }
 
-/**
- * Boolean Sequential A, B vs Simultaneous F orbit witness.
- */
 export function stepSequentialA(a: number, b: number): [number, number] {
   return [b & 1, b & 1];
 }
@@ -176,6 +327,16 @@ export interface MathVerificationSuiteReport {
     sequentialVsSimultaneousOrbitPassed: boolean;
     gate16ProvenancePassed: boolean;
     designCandidateTransformPassed: boolean;
+    section13BigIntRoundTripPassed: boolean;
+    dms360WheelIdentityPassed: boolean;
+  };
+  section13Stats: {
+    capacity12House: string;
+    capacity8House: string;
+    singleLayer5Base: string;
+    fiveLayerHexagram: string;
+    gateSpanArcSeconds: number;
+    wheelTotalArcSeconds: number;
   };
   witnessSamples: {
     simultaneousOrbit: Array<[number, number]>;
@@ -184,12 +345,11 @@ export interface MathVerificationSuiteReport {
     throatEncoding: [number, number];
     gCenterEncoding: [number, number];
     solarPlexusEncoding: [number, number];
+    section13RoundTripSample12H: string;
+    section13RoundTripSample8H: string;
   };
 }
 
-/**
- * Signed Z10 <-> Z5 x Z2 coordinate bijection used both here and in creissels.ts.
- */
 export function encodeSignedZ10(n: number): [number, number] {
   if (!Number.isInteger(n) || n < -4 || n > 5) {
     throw new RangeError(`Expected integer in [-4..+5], got ${n}`);
@@ -201,17 +361,12 @@ export function decodeSignedZ10(r: number, b: number): number {
   return mod(6 * r + 5 * b + 4, 10) - 4;
 }
 
-/**
- * Executes all 4,331 arithmetic verification checks + witness checks natively with zero LLM.
- */
 export function runMovementMathVerificationSuite(): MathVerificationSuiteReport {
-  // 1. 10 signed coordinate CRT & +5 complement round-trips
   let signedPassed = 0;
   const signedTotal = 10;
   for (let n = -4; n <= 5; n++) {
     const [r, b] = encodeSignedZ10(n);
     const decoded = decodeSignedZ10(r, b);
-    // Parity complement (+5 shifts within [-4..+5]) keeps r invariant and flips b
     const comp = mod(n + 5 + 4, 10) - 4;
     const [rComp, bComp] = encodeSignedZ10(comp);
     if (decoded === n && rComp === r && bComp === 1 - b) {
@@ -219,7 +374,6 @@ export function runMovementMathVerificationSuite(): MathVerificationSuiteReport 
     }
   }
 
-  // 2. 100 ordered modular additions & 5x5 ordered intersection preservation checks (10 x 10 + verified 25 pairs)
   let modAddPassed = 0;
   const modAddTotal = 100;
   for (let a = -4; a <= 5; a++) {
@@ -234,25 +388,21 @@ export function runMovementMathVerificationSuite(): MathVerificationSuiteReport 
     }
   }
 
-  // Also check 5x5 intersections remain injective (25 unique orderedKeys)
   const intersections = buildAll25Intersections();
   const uniqueOrderedKeys = new Set(intersections.map((i) => i.orderedKey));
 
-  // 3. 4,096 exhaustive 6-bit reversible XOR recoveries
   let xorPassed = 0;
   const xorTotal = 4096;
   for (let a = 0; a < 64; a++) {
     for (let b = 0; b < 64; b++) {
       const encrypted = a ^ b;
       const recovered = encrypted ^ b;
-      const symDiffCount = (a ^ a) === 0;
-      if (recovered === a && symDiffCount) {
+      if (recovered === a && (a ^ a) === 0) {
         xorPassed++;
       }
     }
   }
 
-  // 4. 125 relative-position invariance & frame transform checks (5 x 5 x 5 = 125)
   let relPassed = 0;
   const relTotal = 125;
   for (let outer = 0; outer < 5; outer++) {
@@ -262,7 +412,6 @@ export function runMovementMathVerificationSuite(): MathVerificationSuiteReport 
         const outerShifted = mod(outer + shift, 5);
         const innerShifted = mod(inner + shift, 5);
         const dShifted = mod(innerShifted - outerShifted, 5);
-        // Frame transform composition law T(b->c)(T(a->b)(shift)) == T(a->c)(shift)
         const composed = designFrameTransform(inner, shift, designFrameTransform(outer, inner, shift));
         const directFrame = designFrameTransform(outer, shift, shift);
         if (dOriginal === dShifted && composed === directFrame) {
@@ -272,7 +421,6 @@ export function runMovementMathVerificationSuite(): MathVerificationSuiteReport 
     }
   }
 
-  // Witness 5: Sequential A,B vs Simultaneous F orbit
   const orbit: Array<[number, number]> = [[0, 0]];
   let cur: [number, number] = [0, 0];
   for (let i = 0; i < 4; i++) {
@@ -286,20 +434,13 @@ export function runMovementMathVerificationSuite(): MathVerificationSuiteReport 
     seqTrace.push(afterB);
   }
   const simultaneousOrbitPassed =
-    orbit[0][0] === 0 &&
-    orbit[0][1] === 0 &&
-    orbit[1][0] === 0 &&
-    orbit[1][1] === 1 &&
-    orbit[2][0] === 1 &&
-    orbit[2][1] === 1 &&
-    orbit[3][0] === 1 &&
-    orbit[3][1] === 0 &&
-    orbit[4][0] === 0 &&
-    orbit[4][1] === 0 &&
-    // Sequential composition forces first bit == a_next from b_prev, collapsing differently from F
+    orbit[0][0] === 0 && orbit[0][1] === 0 &&
+    orbit[1][0] === 0 && orbit[1][1] === 1 &&
+    orbit[2][0] === 1 && orbit[2][1] === 1 &&
+    orbit[3][0] === 1 && orbit[3][1] === 0 &&
+    orbit[4][0] === 0 && orbit[4][1] === 0 &&
     !(seqTrace[0][0] === 0 && seqTrace[0][1] === 1 && seqTrace[1][0] === 1 && seqTrace[1][1] === 1);
 
-  // Witness 6: Gate 16 four-state provenance
   const gate16States: WheelProvenanceResult[] = [
     computeWheelProvenance(false, false),
     computeWheelProvenance(true, false),
@@ -312,7 +453,6 @@ export function runMovementMathVerificationSuite(): MathVerificationSuiteReport 
     gate16States[2].collapsedOr === true &&
     gate16States[1].code !== gate16States[2].code;
 
-  // Witness 7: Design candidate T(a->b)
   let designTransformOk = true;
   for (let a = 0; a < 5; a++) {
     for (let x = 0; x < 5; x++) {
@@ -323,13 +463,55 @@ export function runMovementMathVerificationSuite(): MathVerificationSuiteReport 
     }
   }
 
+  // Section 13 DMS + BigInt round-trips (exceeding Number.MAX_SAFE_INTEGER)
+  const gateSpanCheck =
+    (WHEEL_DMS_CONSTANTS.gateDegrees * 3600 +
+      WHEEL_DMS_CONSTANTS.gateMinutes * 60 +
+      WHEEL_DMS_CONSTANTS.gateSeconds) === WHEEL_DMS_CONSTANTS.gateArcSeconds &&
+    WHEEL_DMS_CONSTANTS.gateArcSeconds * WHEEL_DMS_CONSTANTS.gatesPerWheel === WHEEL_DMS_CONSTANTS.wheelArcSeconds;
+
+  const sample12: Section13CoordinateTuple = {
+    dimension: 4,
+    planetarySlot: 25,
+    zodiac: 11,
+    gate: 63,
+    line: 5,
+    color: 5,
+    tone: 5,
+    base: 5,
+    degree: 29,
+    minute: 59,
+    second: 59,
+    arcCentisecond: 99,
+    house: 11,
+    houseSideMode: '12-house',
+  };
+  const encoded12 = encodeSection13BigInt(sample12);
+  const decoded12 = decodeSection13BigInt(encoded12, '12-house');
+  const sample8: Section13CoordinateTuple = { ...sample12, house: 7, houseSideMode: '8-house' };
+  const encoded8 = encodeSection13BigInt(sample8);
+  const decoded8 = decodeSection13BigInt(encoded8, '8-house');
+
+  const section13BigIntRoundTripPassed =
+    BIGINT_ADDRESS_CAPACITIES.section13Capacity12House === 16_769_286_144_000_000n &&
+    BIGINT_ADDRESS_CAPACITIES.section13Capacity8House === 11_179_524_096_000_000n &&
+    BIGINT_ADDRESS_CAPACITIES.singleLayer5Base === 69_120n &&
+    BIGINT_ADDRESS_CAPACITIES.fiveLayerHexagram === 1_073_741_824n &&
+    encoded12 === BIGINT_ADDRESS_CAPACITIES.section13Capacity12House - 1n &&
+    encoded8 === BIGINT_ADDRESS_CAPACITIES.section13Capacity8House - 1n &&
+    decoded12.base === 5 &&
+    decoded12.planetarySlot === 25 &&
+    decoded8.house === 7;
+
   const totalChecks = signedTotal + modAddTotal + xorTotal + relTotal; // 4331
   const passedChecks = signedPassed + modAddPassed + xorPassed + relPassed;
   const extraValid =
     uniqueOrderedKeys.size === 25 &&
     simultaneousOrbitPassed &&
     gate16Passed &&
-    designTransformOk;
+    designTransformOk &&
+    section13BigIntRoundTripPassed &&
+    gateSpanCheck;
 
   return {
     totalChecks,
@@ -344,6 +526,16 @@ export function runMovementMathVerificationSuite(): MathVerificationSuiteReport 
       sequentialVsSimultaneousOrbitPassed: simultaneousOrbitPassed,
       gate16ProvenancePassed: gate16Passed,
       designCandidateTransformPassed: designTransformOk,
+      section13BigIntRoundTripPassed,
+      dms360WheelIdentityPassed: gateSpanCheck,
+    },
+    section13Stats: {
+      capacity12House: BIGINT_ADDRESS_CAPACITIES.section13Capacity12House.toString(),
+      capacity8House: BIGINT_ADDRESS_CAPACITIES.section13Capacity8House.toString(),
+      singleLayer5Base: BIGINT_ADDRESS_CAPACITIES.singleLayer5Base.toString(),
+      fiveLayerHexagram: BIGINT_ADDRESS_CAPACITIES.fiveLayerHexagram.toString(),
+      gateSpanArcSeconds: WHEEL_DMS_CONSTANTS.gateArcSeconds,
+      wheelTotalArcSeconds: WHEEL_DMS_CONSTANTS.wheelArcSeconds,
     },
     witnessSamples: {
       simultaneousOrbit: orbit,
@@ -352,6 +544,8 @@ export function runMovementMathVerificationSuite(): MathVerificationSuiteReport 
       throatEncoding: encodeSignedZ10(0),
       gCenterEncoding: encodeSignedZ10(5),
       solarPlexusEncoding: encodeSignedZ10(-4),
+      section13RoundTripSample12H: encoded12.toString(),
+      section13RoundTripSample8H: encoded8.toString(),
     },
   };
 }
