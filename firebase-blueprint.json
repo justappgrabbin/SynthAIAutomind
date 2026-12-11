@@ -1,0 +1,160 @@
+{
+  "entities": {
+    "CreatorProfile": {
+      "title": "CreatorProfile",
+      "description": "Public creator identity and 8-dimensional governing primitive position vector without PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "handle": { "type": "string", "minLength": 2, "maxLength": 40, "pattern": "^[a-z0-9_\\-]+$" },
+        "craft": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "primaryPrimitive": { "type": "string", "enum": ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"] },
+        "positionVector": { "type": "array", "description": "8-element normalized float vector [0..1]" },
+        "ontologicalAddress": { "type": "string", "minLength": 6, "maxLength": 160 },
+        "bio": { "type": "string", "maxLength": 400 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "resonanceScore": { "type": "number" },
+        "solvedCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "handle",
+        "craft",
+        "primaryPrimitive",
+        "positionVector",
+        "ontologicalAddress",
+        "bio",
+        "visibility",
+        "resonanceScore",
+        "solvedCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Owner-only private user account metadata isolated from public profiles.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "driveConnected": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "driveConnected", "updatedAt"]
+    },
+    "ResonancePost": {
+      "title": "ResonancePost",
+      "description": "A creator problem, creation, or solved breakthrough with an 8D constituent demand vector.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "authorPrimaryPrimitive": { "type": "string", "enum": ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"] },
+        "kind": { "type": "string", "enum": ["problem", "creation", "breakthrough"] },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "summary": { "type": "string", "minLength": 3, "maxLength": 1200 },
+        "demandVector": { "type": "array", "description": "8-element float vector [0..1]" },
+        "targetPrimitive": { "type": "string", "enum": ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"] },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "status": { "type": "string", "enum": ["open", "solved"] },
+        "resonanceCount": { "type": "number" },
+        "solutionCount": { "type": "number" },
+        "driveFileId": { "type": "string", "maxLength": 128 },
+        "driveFileName": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "authorPrimaryPrimitive",
+        "kind",
+        "title",
+        "summary",
+        "demandVector",
+        "targetPrimitive",
+        "visibility",
+        "status",
+        "resonanceCount",
+        "solutionCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SolutionStep": {
+      "title": "SolutionStep",
+      "description": "A single-step recursive solution contributed to a ResonancePost.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "primitiveApplied": { "type": "string", "enum": ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"] },
+        "stepTitle": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "formulaNote": { "type": "string", "minLength": 3, "maxLength": 800 },
+        "residualDelta": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "postId",
+        "authorId",
+        "authorName",
+        "primitiveApplied",
+        "stepTitle",
+        "formulaNote",
+        "residualDelta",
+        "createdAt"
+      ]
+    },
+    "ResonanceLink": {
+      "title": "ResonanceLink",
+      "description": "Directional resonance & complementarity connection between two creators.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "toUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "toName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "resonanceScore": { "type": "number" },
+        "complementarityScore": { "type": "number" },
+        "sharedPrimitive": { "type": "string", "enum": ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fromUid",
+        "toUid",
+        "toName",
+        "resonanceScore",
+        "complementarityScore",
+        "sharedPrimitive",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/creators/{creatorId}": {
+      "schema": { "$ref": "#/entities/CreatorProfile" },
+      "description": "Public creator profiles with 8D primitive position vectors"
+    },
+    "/users_private/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Private user PII and Google Drive connection flags"
+    },
+    "/resonance_posts/{postId}": {
+      "schema": { "$ref": "#/entities/ResonancePost" },
+      "description": "Creator resonance posts and open problem statements"
+    },
+    "/resonance_posts/{postId}/solutions/{solutionId}": {
+      "schema": { "$ref": "#/entities/SolutionStep" },
+      "description": "Single-step recursive solution contributions on a post"
+    },
+    "/resonance_links/{linkId}": {
+      "schema": { "$ref": "#/entities/ResonanceLink" },
+      "description": "Creator-to-creator resonance connections"
+    }
+  }
+}

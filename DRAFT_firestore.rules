@@ -1,0 +1,286 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPrimitive(p) {
+      return p in ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8'];
+    }
+
+    function isValidVector8(vec) {
+      return vec is list &&
+        vec.size() == 8 &&
+        vec[0] is number &&
+        vec[1] is number &&
+        vec[2] is number &&
+        vec[3] is number &&
+        vec[4] is number &&
+        vec[5] is number &&
+        vec[6] is number &&
+        vec[7] is number;
+    }
+
+    function isValidCreatorProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'handle', 'craft', 'primaryPrimitive',
+          'positionVector', 'ontologicalAddress', 'bio', 'visibility',
+          'resonanceScore', 'solvedCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'handle', 'craft', 'primaryPrimitive',
+          'positionVector', 'ontologicalAddress', 'bio', 'visibility',
+          'resonanceScore', 'solvedCount', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 40 && data.handle.matches('^[a-z0-9_\\-]+$') &&
+        data.craft is string && data.craft.size() >= 1 && data.craft.size() <= 80 &&
+        isValidPrimitive(data.primaryPrimitive) &&
+        isValidVector8(data.positionVector) &&
+        data.ontologicalAddress is string && data.ontologicalAddress.size() >= 6 && data.ontologicalAddress.size() <= 160 &&
+        data.bio is string && data.bio.size() <= 400 &&
+        data.visibility == 'public' &&
+        data.resonanceScore is number && data.resonanceScore >= 0 &&
+        data.solvedCount is number && data.solvedCount >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'driveConnected', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'driveConnected', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.driveConnected is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidResonancePost(data) {
+      let required = [
+        'authorId', 'authorName', 'authorPrimaryPrimitive', 'kind', 'title',
+        'summary', 'demandVector', 'targetPrimitive', 'visibility', 'status',
+        'resonanceCount', 'solutionCount', 'createdAt', 'updatedAt'
+      ];
+      let allowed = [
+        'authorId', 'authorName', 'authorPrimaryPrimitive', 'kind', 'title',
+        'summary', 'demandVector', 'targetPrimitive', 'visibility', 'status',
+        'resonanceCount', 'solutionCount', 'driveFileId', 'driveFileName',
+        'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(required) &&
+        data.keys().hasOnly(allowed) &&
+        isValidId(data.authorId) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+        isValidPrimitive(data.authorPrimaryPrimitive) &&
+        data.kind in ['problem', 'creation', 'breakthrough'] &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+        data.summary is string && data.summary.size() >= 3 && data.summary.size() <= 1200 &&
+        isValidVector8(data.demandVector) &&
+        isValidPrimitive(data.targetPrimitive) &&
+        data.visibility == 'public' &&
+        data.status in ['open', 'solved'] &&
+        data.resonanceCount is number && data.resonanceCount >= 0 &&
+        data.solutionCount is number && data.solutionCount >= 0 &&
+        (!('driveFileId' in data) || (data.driveFileId is string && data.driveFileId.size() <= 128)) &&
+        (!('driveFileName' in data) || (data.driveFileName is string && data.driveFileName.size() <= 160)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSolutionStep(data, postId) {
+      return data.keys().hasAll([
+          'postId', 'authorId', 'authorName', 'primitiveApplied',
+          'stepTitle', 'formulaNote', 'residualDelta', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'postId', 'authorId', 'authorName', 'primitiveApplied',
+          'stepTitle', 'formulaNote', 'residualDelta', 'createdAt'
+        ]) &&
+        data.postId == postId &&
+        isValidId(data.authorId) &&
+        data.authorId == request.auth.uid &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+        isValidPrimitive(data.primitiveApplied) &&
+        data.stepTitle is string && data.stepTitle.size() >= 3 && data.stepTitle.size() <= 140 &&
+        data.formulaNote is string && data.formulaNote.size() >= 3 && data.formulaNote.size() <= 800 &&
+        data.residualDelta is number &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidResonanceLink(data) {
+      return data.keys().hasAll([
+          'fromUid', 'toUid', 'toName', 'resonanceScore',
+          'complementarityScore', 'sharedPrimitive', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'fromUid', 'toUid', 'toName', 'resonanceScore',
+          'complementarityScore', 'sharedPrimitive', 'createdAt'
+        ]) &&
+        isValidId(data.fromUid) &&
+        isValidId(data.toUid) &&
+        data.fromUid == request.auth.uid &&
+        data.toUid != request.auth.uid &&
+        data.toName is string && data.toName.size() >= 1 && data.toName.size() <= 80 &&
+        data.resonanceScore is number && data.resonanceScore >= 0 && data.resonanceScore <= 1 &&
+        data.complementarityScore is number && data.complementarityScore >= 0 && data.complementarityScore <= 1 &&
+        isValidPrimitive(data.sharedPrimitive) &&
+        data.createdAt is timestamp;
+    }
+
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    match /creators/{creatorId} {
+      allow get: if isSignedIn() && isValidId(creatorId);
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+      allow create: if isVerifiedUser() &&
+        isValidId(creatorId) &&
+        creatorId == request.auth.uid &&
+        isValidCreatorProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(creatorId) &&
+        isValidCreatorProfile(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isOwner(creatorId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'handle', 'craft', 'primaryPrimitive',
+              'positionVector', 'ontologicalAddress', 'bio', 'solvedCount', 'updatedAt'
+            ])
+          ) ||
+          (
+            incoming().uid == existing().uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['resonanceScore', 'updatedAt']) &&
+            incoming().resonanceScore == existing().resonanceScore + 1
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(creatorId) && isOwner(creatorId);
+    }
+
+    match /users_private/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserPrivate(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserPrivate(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'driveConnected', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+    }
+
+    match /resonance_posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId);
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+      allow create: if isVerifiedUser() &&
+        isValidId(postId) &&
+        isValidResonancePost(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().resonanceCount == 0 &&
+        incoming().solutionCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(postId) &&
+        isValidResonancePost(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Author edits or marks open post as solved (terminal lock prevents reopening)
+          (
+            existing().authorId == request.auth.uid &&
+            existing().status != 'solved' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'summary', 'demandVector', 'targetPrimitive', 'status', 'driveFileId', 'driveFileName', 'updatedAt'
+            ])
+          ) ||
+          // Community resonance increment
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['resonanceCount', 'updatedAt']) &&
+            incoming().resonanceCount == existing().resonanceCount + 1
+          ) ||
+          // Solution count increment when contributing a solution
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['solutionCount', 'updatedAt']) &&
+            incoming().solutionCount == existing().solutionCount + 1
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(postId) && existing().authorId == request.auth.uid;
+
+      match /solutions/{solutionId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(solutionId);
+        allow list: if isSignedIn() &&
+          resource.data.postId == postId &&
+          get(/databases/$(database)/documents/resonance_posts/$(postId)).data.visibility == 'public';
+        allow create: if isVerifiedUser() &&
+          isValidId(postId) &&
+          isValidId(solutionId) &&
+          exists(/databases/$(database)/documents/resonance_posts/$(postId)) &&
+          get(/databases/$(database)/documents/resonance_posts/$(postId)).data.visibility == 'public' &&
+          isValidSolutionStep(incoming(), postId) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerifiedUser() &&
+          isValidId(postId) &&
+          isValidId(solutionId) &&
+          existing().authorId == request.auth.uid;
+      }
+    }
+
+    match /resonance_links/{linkId} {
+      allow get: if isSignedIn() && isValidId(linkId) &&
+        (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+      allow list: if isSignedIn() &&
+        (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(linkId) &&
+        isValidResonanceLink(incoming()) &&
+        exists(/databases/$(database)/documents/creators/$(incoming().toUid)) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(linkId) && existing().fromUid == request.auth.uid;
+    }
+  }
+}

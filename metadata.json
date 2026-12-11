@@ -1,0 +1,8 @@
+{
+  "name": "Mwendo Symbolic Runtime",
+  "description": "Autonomous self-constructing symbolic runtime with Bantu morphological addressing, persistent hypergraph coordination, and deterministic program synthesis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

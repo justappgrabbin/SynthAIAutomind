@@ -1,0 +1,107 @@
+[
+  {
+    "id": "res-notebook-core",
+    "name": "Dimensional Research Notebook",
+    "ontologicalAddress": "sst://pa-mount/ki:dimensional-notebook.ik-il/e01@res001",
+    "status": "recovered-from-checkpoint",
+    "sharedData": {
+      "activeThesis": "Black Book 5x5 + Creissels 10-slot verbal template",
+      "notes": [
+        "Solar Plexus (-4), Throat (0), G Center (+5) anchored; remaining 6 centers unresolved.",
+        "Gate-E atomic durability check",
+        "Gate-E atomic durability check"
+      ],
+      "entryCount": 3,
+      "lastModifiedAt": "2026-12-11T14:12:46.207Z"
+    },
+    "savedViews": {
+      "default": {
+        "viewId": "default",
+        "label": "Primary Research View",
+        "scrollOffset": 42,
+        "filterKey": "gate-e",
+        "savedAt": "2026-12-11T14:12:46.207Z"
+      }
+    },
+    "activeBufferBytes": 0,
+    "openTempHandles": [],
+    "checkpointVersion": 5,
+    "lastCheckpointAt": "2026-12-11T14:12:46.215Z",
+    "lastCheckpointHash": "e8872c4db97e",
+    "lastInterruptedRecoveryNote": "Detected truncated staging file (res-notebook-core.checkpoint.partial.tmp) at 2026-12-11T14:12:46.213Z; last atomic checkpoint v4 (e8872c4db97e) remained intact.",
+    "history": [
+      {
+        "action": "reopen",
+        "timestamp": "2026-12-11T14:12:46.226Z",
+        "detail": "Discarded corrupt partial tmp & restored intact checkpoint v5",
+        "memoryRssBytes": 188493824
+      },
+      {
+        "action": "close",
+        "timestamp": "2026-12-11T14:12:46.221Z",
+        "detail": "Closed & reclaimed 256 KiB working buffer + temp handles",
+        "memoryRssBytes": 188493824
+      },
+      {
+        "action": "interrupted-checkpoint",
+        "timestamp": "2026-12-11T14:12:46.215Z",
+        "detail": "Simulated mid-write checkpoint crash; last good checkpoint intact",
+        "memoryRssBytes": 188755968
+      },
+      {
+        "action": "checkpoint",
+        "timestamp": "2026-12-11T14:12:46.212Z",
+        "detail": "Atomic checkpoint v4 (e8872c4db97e)",
+        "memoryRssBytes": 188755968
+      },
+      {
+        "action": "mutate",
+        "timestamp": "2026-12-11T14:12:46.209Z",
+        "detail": "Updated sharedData (3 entries) preserving separate savedViews",
+        "memoryRssBytes": 188755968
+      },
+      {
+        "action": "open",
+        "timestamp": "2026-12-11T14:12:46.207Z",
+        "detail": "Opened resident & allocated 256 KiB working buffer + temp handle",
+        "memoryRssBytes": 188755968
+      },
+      {
+        "action": "reopen",
+        "timestamp": "2026-12-11T14:11:38.937Z",
+        "detail": "Discarded corrupt partial tmp & restored intact checkpoint v3",
+        "memoryRssBytes": 460201984
+      },
+      {
+        "action": "close",
+        "timestamp": "2026-12-11T14:11:38.934Z",
+        "detail": "Closed & reclaimed 0 KiB working buffer + temp handles",
+        "memoryRssBytes": 460201984
+      },
+      {
+        "action": "interrupted-checkpoint",
+        "timestamp": "2026-12-11T14:11:38.929Z",
+        "detail": "Simulated mid-write checkpoint crash; last good checkpoint intact",
+        "memoryRssBytes": 460201984
+      },
+      {
+        "action": "checkpoint",
+        "timestamp": "2026-12-11T14:11:38.927Z",
+        "detail": "Atomic checkpoint v2 (9d9835de7061)",
+        "memoryRssBytes": 460201984
+      },
+      {
+        "action": "mutate",
+        "timestamp": "2026-12-11T14:11:38.925Z",
+        "detail": "Updated sharedData (2 entries) preserving separate savedViews",
+        "memoryRssBytes": 460201984
+      },
+      {
+        "action": "checkpoint",
+        "timestamp": "2026-12-11T14:11:34.210Z",
+        "detail": "Initial resident checkpoint persisted cleanly",
+        "memoryRssBytes": 345944064
+      }
+    ]
+  }
+]
